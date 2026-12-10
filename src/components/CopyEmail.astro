@@ -1,0 +1,188 @@
+---
+/*
+  A mailto link does nothing for anyone without a desktop mail app set up, which is most people on Gmail.
+  So the address copies to the clipboard and says so. If copying isn't allowed, it falls back to mailto.
+*/
+import { profile } from '../data/profile';
+
+interface Props {
+  size?: 'pill' | 'big';
+}
+
+const { size = 'pill' } = Astro.props;
+---
+
+<button type="button" class:list={['copy-email', `copy-email--${size}`]} data-copy-email={profile.email}>
+  <span class="addr">{profile.email}</span>
+  <span class="state" aria-hidden="true">
+    <svg class="i-copy" viewBox="0 0 16 16"
+      ><rect x="5.5" y="5.5" width="8" height="8" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.4"></rect><path
+        d="M10.5 5.5V3.6c0-.9-.7-1.6-1.6-1.6H3.6C2.7 2 2 2.7 2 3.6v5.3c0 .9.7 1.6 1.6 1.6h1.9"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.4"></path></svg
+    >
+    <svg class="i-done" viewBox="0 0 16 16"><path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="currentColor" stroke-width="1.6"></path></svg>
+    <span class="msg">Copied</span>
+  </span>
+  <span class="visually-hidden" data-copy-status aria-live="polite"></span>
+</button>
+
+<script>
+  const copy = async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      const area = document.createElement('textarea');
+      area.value = text;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.appendChild(area);
+      area.select();
+      let ok = false;
+      try {
+        ok = document.execCommand('copy');
+      } catch {
+        ok = false;
+      }
+      area.remove();
+      return ok;
+    }
+  };
+
+  document.querySelectorAll<HTMLButtonElement>('[data-copy-email]').forEach((b) => {
+    const email = b.dataset.copyEmail ?? '';
+    const status = b.querySelector<HTMLElement>('[data-copy-status]');
+    let timer: number | undefined;
+    b.title = `Copy ${email}`;
+
+    b.addEventListener('click', async () => {
+      if (await copy(email)) {
+        b.classList.add('is-copied');
+        if (status) status.textContent = `${email} copied to clipboard`;
+        window.clearTimeout(timer);
+        timer = window.setTimeout(() => {
+          b.classList.remove('is-copied');
+          if (status) status.textContent = '';
+        }, 2200);
+      } else {
+        window.location.href = `mailto:${email}`;
+      }
+    });
+  });
+</script>
+
+<style>
+  .copy-email {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    font: inherit;
+  }
+
+  .state {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--ink-3);
+    transition: color 0.2s;
+  }
+
+  .state svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  .i-done,
+  .msg {
+    display: none;
+  }
+
+  .is-copied .state {
+    color: var(--green);
+  }
+
+  .is-copied .i-copy {
+    display: none;
+  }
+
+  .is-copied .i-done,
+  .is-copied .msg {
+    display: inline;
+  }
+
+  .msg {
+    font-size: 0.82rem;
+    font-weight: 560;
+  }
+
+  /* ---------- pill: sits beside other buttons ---------- */
+  .copy-email--pill {
+    min-height: 44px;
+    padding: 10px 16px 10px 18px;
+    border-radius: 999px;
+    border: 1px solid var(--rule);
+    background: transparent;
+    color: var(--ink);
+    font-size: var(--step--1);
+    font-weight: 560;
+    transition:
+      border-color 0.2s,
+      transform 0.2s var(--ease);
+  }
+
+  .copy-email--pill:hover {
+    border-color: var(--ink);
+    transform: translateY(-1px);
+  }
+
+  .copy-email--pill:hover .state {
+    color: var(--ink);
+  }
+
+  .copy-email--pill.is-copied {
+    border-color: var(--green);
+  }
+
+  /* ---------- big: the contact section's headline address ---------- */
+  .copy-email--big {
+    padding: 0 0 6px;
+    border: 0;
+    background: none;
+    text-align: left;
+    color: var(--blue);
+    font-family: var(--serif);
+    font-size: clamp(2rem, 1.2rem + 4.4vw, 5.2rem);
+    line-height: 1;
+    letter-spacing: -0.03em;
+    border-bottom: 2px solid currentColor;
+    gap: 0.35em;
+    max-width: 100%;
+  }
+
+  .copy-email--big .addr {
+    overflow-wrap: anywhere;
+  }
+
+  .copy-email--big .state {
+    font-family: var(--sans);
+    letter-spacing: 0;
+    align-self: center;
+  }
+
+  .copy-email--big .state svg {
+    width: clamp(18px, 1rem + 0.8vw, 28px);
+    height: clamp(18px, 1rem + 0.8vw, 28px);
+  }
+
+  .copy-email--big .msg {
+    font-size: var(--step-0);
+  }
+
+  .copy-email--big:hover .state {
+    color: var(--blue);
+  }
+</style>
