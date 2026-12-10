@@ -91,6 +91,7 @@ const ticks = [55000, 60000, 65000, 70000];
   </div>
   <figcaption>
     <span>June MRR bridge in the synthetic demo tenant. The axis starts at $52k.</span>
+    <span class="hint mono" aria-hidden="true">Swipe the chart for the rest →</span>
     <span class="mono">NRR {(demo.nrr * 100).toFixed(1)}% · GRR {(demo.grr * 100).toFixed(1)}%</span>
   </figcaption>
 </figure>
@@ -184,5 +185,18 @@ const ticks = [55000, 60000, 65000, 70000];
 
   figcaption .mono {
     font-size: var(--step--2);
+  }
+
+  .hint {
+    display: none;
+    color: var(--blue);
+  }
+
+  @media (max-width: 620px) {
+    .hint {
+      display: inline;
+      order: -1;
+      width: 100%;
+    }
   }
 </style>

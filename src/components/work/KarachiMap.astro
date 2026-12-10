@@ -20,7 +20,7 @@ const counts = data.categories.map((_, i) => points.filter((p) => p[2] === i).le
 const landmarks = [
   { name: 'Mazar-e-Quaid', lat: 24.8754, lng: 67.041, dx: 16, dy: -6, anchor: 'start' },
   { name: 'Frere Hall', lat: 24.8474, lng: 67.0329, dx: 16, dy: 6, anchor: 'start' },
-  { name: 'Port Grand', lat: 24.8451, lng: 66.9909, dx: -16, dy: 6, anchor: 'end' },
+  { name: 'Port Grand', lat: 24.8451, lng: 66.9909, dx: -22, dy: 34, anchor: 'start' },
   { name: 'Mohatta Palace', lat: 24.8143, lng: 67.0327, dx: 16, dy: 8, anchor: 'start' },
 ].map((l) => ({ ...l, x: x(l.lng), y: y(l.lat) }));
 

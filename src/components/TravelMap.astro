@@ -78,7 +78,8 @@ const europe = countries.filter((c) => c.region === 'Europe').length;
 ---
 
 <figure class="travel" data-travel>
-  <div class="map-wrap">
+  <p class="hint mono" aria-hidden="true">Swipe the map to see more →</p>
+  <div class="map-wrap" data-map-wrap>
     <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby="travel-title" data-travel-svg>
       <title id="travel-title">
         World map with the {countries.length} countries I've visited highlighted, and a route through Karachi, Abu Dhabi, Paris and New
@@ -147,6 +148,10 @@ const europe = countries.filter((c) => c.region === 'Europe').length;
 
 <script>
   document.querySelectorAll<HTMLElement>('[data-travel]').forEach((fig) => {
+    // On narrow screens the map scrolls sideways; start with New York to Karachi in view.
+    const wrap = fig.querySelector<HTMLElement>('[data-map-wrap]');
+    if (wrap && wrap.scrollWidth > wrap.clientWidth) wrap.scrollLeft = wrap.scrollWidth * 0.3;
+
     const svg = fig.querySelector<SVGElement>('[data-travel-svg]');
     const buttons = [...fig.querySelectorAll<HTMLButtonElement>('[data-hl]')];
     let pinned: string | null = null;
@@ -181,6 +186,19 @@ const europe = countries.filter((c) => c.region === 'Europe').length;
   .map-wrap {
     overflow-x: auto;
     scrollbar-width: thin;
+  }
+
+  .hint {
+    display: none;
+    margin: 0;
+    font-size: var(--step--2);
+    color: var(--blue);
+  }
+
+  @media (max-width: 660px) {
+    .hint {
+      display: block;
+    }
   }
 
   svg {
