@@ -1,0 +1,189 @@
+---
+/*
+  FailSpec in one picture: the demo bug report that ships with the repo,
+  the kind of test it generates for it, and the four verdicts the classifier can return.
+*/
+const k = (t: string) => `<span class="k">${t}</span>`;
+const str = (t: string) => `<span class="s">${t}</span>`;
+const code = [
+  `${k('test')}(${str("'charges for every notebook'")}, ${k('async')} ({ page }) =&gt; {`,
+  `  ${k('await')} page.goto(${str("'/checkout'")});`,
+  `  ${k('await')} page.getByLabel(${str("'Quantity'")}).fill(${str("'2'")});`,
+  `  ${k('await')} page.getByRole(${str("'button'")}, { name: ${str("'Complete checkout'")} }).click();`,
+  `  ${k('await')} expect(page.getByText(${str('/Charged total/')}))`,
+  `    .toContainText(${str("'$24.00'")});`,
+  `});`,
+].join('\n');
+
+const verdicts = [
+  { name: 'Verified', on: true },
+  { name: 'Partial evidence' },
+  { name: 'Not reproduced' },
+  { name: 'Execution error' },
+];
+---
+
+<figure class="fs">
+  <div class="fs-card report">
+    <p class="label">1 · Bug report</p>
+    <p class="title">Checkout ignores quantity</p>
+    <p class="body">
+      Set <strong>Quantity</strong> to 2 and complete checkout. Two notebooks at $12.00 should charge <span class="mono">$24.00</span>. It
+      charges <span class="mono bad">$12.00</span>.
+    </p>
+  </div>
+
+  <div class="join" aria-hidden="true"><span>model writes</span></div>
+
+  <div class="fs-card code">
+    <p class="label">2 · Generated Playwright test</p>
+    <pre><code set:html={code} /></pre>
+  </div>
+
+  <div class="join" aria-hidden="true"><span>code decides</span></div>
+
+  <div class="fs-card verdict">
+    <p class="label">3 · Verdict from sanitised run evidence</p>
+    <ul>
+      {
+        verdicts.map((v) => (
+          <li class:list={{ on: v.on }}>
+            <span class="tick" aria-hidden="true" />
+            {v.name}
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+
+  <figcaption>The bug report is the demo fixture in the FailSpec repo; the test shows the shape of what it generates.</figcaption>
+</figure>
+
+<style>
+  .fs {
+    margin: 0;
+    padding: clamp(16px, 3vw, 28px);
+    background: var(--paper-raised);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    display: grid;
+  }
+
+  .fs-card {
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    background: var(--paper);
+    padding: 14px 16px;
+    display: grid;
+    gap: 6px;
+  }
+
+  .fs-card .label {
+    font-size: 0.66rem;
+  }
+
+  .title {
+    margin: 0;
+    font-family: var(--serif);
+    font-size: var(--step-1);
+  }
+
+  .body {
+    margin: 0;
+    font-size: var(--step--1);
+    color: var(--ink-2);
+  }
+
+  .bad {
+    color: var(--red);
+    text-decoration: line-through;
+    text-decoration-thickness: 1.5px;
+  }
+
+  pre {
+    margin: 0;
+    overflow-x: auto;
+    font-size: 0.74rem;
+    line-height: 1.6;
+    color: var(--ink-2);
+    scrollbar-width: thin;
+  }
+
+  .k {
+    color: var(--violet);
+  }
+
+  .s {
+    color: var(--green);
+  }
+
+  .join {
+    display: grid;
+    justify-items: center;
+    height: 34px;
+    position: relative;
+  }
+
+  .join::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    border-left: 1.5px dashed var(--ink-3);
+  }
+
+  .join span {
+    position: relative;
+    align-self: center;
+    font-family: var(--mono);
+    font-size: 0.66rem;
+    color: var(--ink-3);
+    background: var(--paper-raised);
+    padding: 0 8px;
+  }
+
+  .verdict ul {
+    list-style: none;
+    margin: 4px 0 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .verdict li {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    border: 1px solid var(--rule);
+    font-size: 0.8rem;
+    color: var(--ink-3);
+  }
+
+  .verdict li.on {
+    border-color: var(--green);
+    color: var(--green);
+    font-weight: 600;
+    background: color-mix(in srgb, var(--green) 10%, transparent);
+  }
+
+  .tick {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    border: 1.5px solid currentColor;
+  }
+
+  .on .tick {
+    background: currentColor;
+  }
+
+  figcaption {
+    margin-top: 14px;
+    font-size: var(--step--1);
+    color: var(--ink-3);
+  }
+</style>

@@ -1,0 +1,23 @@
+---
+import { getCollection } from 'astro:content';
+import WorkRow from './WorkRow.astro';
+
+const entries = (await getCollection('work')).sort((a, b) => a.data.order - b.data.order);
+---
+
+<section class="section" id="work" aria-labelledby="work-title">
+  <div class="wrap">
+    <header class="sec-head">
+      <p class="label pin-label">Work</p>
+      <h2 id="work-title">Things I've built, mostly from the data up.</h2>
+      <p>
+        Three of my own, one from work, two from hackathons and a semester-long team project. More of them end up on a map than I
+        planned.
+      </p>
+    </header>
+
+    <div class="rows">
+      {entries.map((entry) => <WorkRow entry={entry} />)}
+    </div>
+  </div>
+</section>

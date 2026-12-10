@@ -1,0 +1,135 @@
+---
+/* Picks the custom visual for a project. Used on the home page and at the top of each write-up. */
+import type { CollectionEntry } from 'astro:content';
+import KarachiMap from './KarachiMap.astro';
+import OfflineQueue from './OfflineQueue.astro';
+import Verdict from './Verdict.astro';
+import Waterfall from './Waterfall.astro';
+import StageLine from './StageLine.astro';
+import Shot from './Shot.astro';
+
+interface Props {
+  entry: CollectionEntry<'work'>;
+}
+
+const { data } = Astro.props.entry;
+const [first, second] = data.images;
+---
+
+{data.visual === 'karachi' && <KarachiMap />}
+
+{
+  data.visual === 'spend' && first && second && (
+    <div class="spend">
+      <Shot src={first.src} alt={first.alt} address="127.0.0.1:3000" class="spend-desk" />
+      <Shot src={second.src} alt={second.alt} kind="mobile" class="spend-phone" sizes="200px" />
+      <p class="ledger mono" aria-hidden="true">
+        <span class="k">amount_minor</span> <span class="n">-52353</span> <span class="t">int64</span>
+        <span class="c">AED 523.53, never a float</span>
+      </p>
+    </div>
+  )
+}
+
+{data.visual === 'qlub' && <OfflineQueue />}
+
+{
+  data.visual === 'wastegrid' && first && (
+    <div class="stack">
+      <Shot src={first.src} alt={first.alt} address="organiser workspace" />
+      <StageLine stages={data.flow} label="WasteGrid's five stages" tone="green" />
+    </div>
+  )
+}
+
+{
+  data.visual === 'dormshare' && first && (
+    <div class="stack">
+      <Shot src={first.src} alt={first.alt} kind="wide" />
+      <StageLine stages={data.flow} label="A DormShare rental, start to finish" tone="violet" />
+    </div>
+  )
+}
+
+{data.visual === 'failspec' && <Verdict />}
+
+{data.visual === 'recurve' && <Waterfall />}
+
+<style>
+  .stack {
+    display: grid;
+    gap: clamp(22px, 3vw, 32px);
+  }
+
+  .spend {
+    position: relative;
+    padding-bottom: 54px;
+  }
+
+  .spend :global(.spend-desk) {
+    width: 88%;
+  }
+
+  .spend :global(.spend-phone) {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 30%;
+    max-width: 190px;
+  }
+
+  .ledger {
+    position: absolute;
+    left: 6%;
+    bottom: 0;
+    margin: 0;
+    display: grid;
+    grid-template-columns: auto auto auto;
+    gap: 2px 10px;
+    align-items: baseline;
+    padding: 10px 14px;
+    background: var(--paper-raised);
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    box-shadow: var(--shadow);
+    font-size: 0.72rem;
+  }
+
+  .ledger .k {
+    color: var(--ink-3);
+  }
+
+  .ledger .n {
+    color: var(--ink);
+    font-weight: 500;
+  }
+
+  .ledger .t {
+    color: var(--violet);
+  }
+
+  .ledger .c {
+    grid-column: 1 / -1;
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: 0.86rem;
+    color: var(--red);
+  }
+
+  @media (max-width: 520px) {
+    .spend {
+      padding-bottom: 92px;
+    }
+    .spend :global(.spend-desk) {
+      width: 100%;
+    }
+    .spend :global(.spend-phone) {
+      width: 34%;
+      border-width: 4px;
+      border-radius: 18px;
+    }
+    .ledger {
+      left: 0;
+    }
+  }
+</style>

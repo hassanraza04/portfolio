@@ -1,0 +1,150 @@
+---
+/* A transit-map line: one stop per stage. Horizontal when there's room, vertical when narrow. */
+interface Props {
+  stages: string[];
+  label: string;
+  tone?: 'blue' | 'green' | 'red' | 'ochre' | 'violet';
+}
+const { stages, label, tone = 'blue' } = Astro.props;
+---
+
+<div class="stage-wrap" data-tone={tone}>
+  <ol class="stages" aria-label={label} style={`--n: ${stages.length}`}>
+    {
+      stages.map((s, i) => (
+        <li>
+          <span class="stop" aria-hidden="true" />
+          <span class="name">
+            <span class="num mono">{String(i + 1).padStart(2, '0')}</span>
+            {s}
+          </span>
+        </li>
+      ))
+    }
+  </ol>
+</div>
+
+<style>
+  .stage-wrap {
+    container-type: inline-size;
+    --tone: var(--blue);
+  }
+
+  .stage-wrap[data-tone='green'] {
+    --tone: var(--green);
+  }
+  .stage-wrap[data-tone='red'] {
+    --tone: var(--red);
+  }
+  .stage-wrap[data-tone='ochre'] {
+    --tone: var(--ochre);
+  }
+  .stage-wrap[data-tone='violet'] {
+    --tone: var(--violet);
+  }
+
+  .stages {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  }
+
+  .stages li {
+    position: relative;
+    display: grid;
+    gap: 12px;
+    justify-items: start;
+  }
+
+  .stages li::before {
+    content: '';
+    position: absolute;
+    top: 7px;
+    left: 0;
+    right: 0;
+    height: 4px;
+    margin-top: -2px;
+    background: var(--tone);
+    border-radius: 2px;
+  }
+
+  .stages li:last-child::before {
+    right: auto;
+    width: 14px;
+  }
+
+  .stop {
+    position: relative;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--paper-raised);
+    border: 3px solid var(--tone);
+    z-index: 1;
+  }
+
+  .stages li:first-child .stop,
+  .stages li:last-child .stop {
+    width: 18px;
+    height: 18px;
+    margin-top: -2px;
+    border-width: 4px;
+  }
+
+  .name {
+    display: grid;
+    gap: 2px;
+    font-size: var(--step--1);
+    font-weight: 540;
+    line-height: 1.25;
+    padding-right: 10px;
+  }
+
+  .num {
+    font-size: 0.68rem;
+    font-weight: 400;
+    color: var(--ink-3);
+  }
+
+  @container (max-width: 520px) {
+    .stages {
+      grid-template-columns: 1fr;
+      gap: 0;
+    }
+    .stages li {
+      grid-template-columns: 18px 1fr;
+      gap: 14px;
+      align-items: start;
+      padding-bottom: 18px;
+    }
+    .stages li::before {
+      top: 0;
+      bottom: 0;
+      left: 7px;
+      right: auto;
+      width: 4px;
+      height: auto;
+      margin-top: 0;
+    }
+    .stages li:last-child::before {
+      bottom: auto;
+      height: 14px;
+      width: 4px;
+    }
+    .stop {
+      margin-left: 2px;
+    }
+    .stages li:first-child .stop,
+    .stages li:last-child .stop {
+      margin-left: 0;
+      margin-top: 0;
+    }
+    .name {
+      grid-template-columns: auto 1fr;
+      gap: 10px;
+      align-items: baseline;
+    }
+  }
+</style>

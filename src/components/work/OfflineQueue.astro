@@ -1,0 +1,540 @@
+---
+/*
+  A toy of the Qlub Field outbox: log things with the signal off, turn it back on, watch them drain.
+  The first send after reconnecting "times out" and is retried with the same idempotency key,
+  which is the whole point: a retry never logs the same visit twice.
+  This is an illustration, not the real app.
+*/
+
+// Decorative map dots, seeded so they're the same on every build.
+let s = 41;
+const rand = () => {
+  s = (s * 16807) % 2147483647;
+  return s / 2147483647;
+};
+const pins = Array.from({ length: 26 }, () => ({ x: 8 + rand() * 84, y: 10 + rand() * 72, hot: rand() > 0.78 }));
+---
+
+<figure class="oq" data-oq>
+  <div class="oq-grid">
+    <div class="phone" aria-hidden="true">
+      <div class="notch"></div>
+      <div class="status-bar">
+        <span>9:41</span>
+        <span class="bars" data-bars><i></i><i></i><i></i><i></i></span>
+      </div>
+      <div class="phone-map">
+        <svg viewBox="0 0 100 90" preserveAspectRatio="none">
+          <path d="M-5 60 C 20 50, 30 70, 55 55 S 90 40, 110 48" class="road"></path>
+          <path d="M30 -5 C 35 20, 28 40, 40 95" class="road"></path>
+          <path d="M70 -5 C 62 30, 80 50, 72 95" class="road road--minor"></path>
+          <path d="M14 30 L 40 36 L 58 26 L 78 40" class="route"></path>
+        </svg>
+        {pins.map((p) => <span class:list={['pin', { 'pin--hot': p.hot }]} style={`left:${p.x}%;top:${p.y}%`} />)}
+        <span class="pin pin--me" style="left:58%;top:26%"></span>
+      </div>
+      <div class="sheet">
+        <span class="grabber"></span>
+        <p class="acct-label mono">Account</p>
+        <p class="acct">A restaurant on today's route</p>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <p class="label">Outbox</p>
+        <button type="button" class="switch" role="switch" aria-checked="true" data-toggle>
+          <span class="knob" aria-hidden="true"></span>
+          <span data-toggle-label>Signal on</span>
+        </button>
+      </div>
+
+      <div class="acts">
+        <button type="button" class="btn btn--ghost act" data-act="Visit check-in">Check in</button>
+        <button type="button" class="btn btn--ghost act" data-act="Call logged">Log a call</button>
+        <button type="button" class="btn btn--ghost act" data-act="Follow-up date">Set follow-up</button>
+      </div>
+
+      <ol class="queue" data-queue aria-live="polite" aria-label="Changes waiting to send">
+        <li class="empty">Nothing waiting. Everything is in HubSpot.</li>
+      </ol>
+    </div>
+  </div>
+
+  <figcaption>
+    Try it: switch the signal off, log a couple of things, then switch it back on. An illustration of how the app's outbox behaves, not
+    the app itself.
+  </figcaption>
+</figure>
+
+<script>
+  type Op = { id: number; key: string; what: string; state: 'waiting' | 'sending' | 'retrying' | 'saved'; tries: number };
+
+  document.querySelectorAll<HTMLElement>('[data-oq]').forEach((root) => {
+    const list = root.querySelector<HTMLOListElement>('[data-queue]')!;
+    const toggle = root.querySelector<HTMLButtonElement>('[data-toggle]')!;
+    const toggleLabel = root.querySelector<HTMLElement>('[data-toggle-label]')!;
+    const ops: Op[] = [];
+    let online = true;
+    let draining = false;
+    let nextId = 1;
+    let retryNext = false;
+
+    const hex = () => Math.random().toString(16).slice(2, 6);
+    const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+    const label: Record<Op['state'], string> = {
+      waiting: 'waiting for signal',
+      sending: 'sending…',
+      retrying: 'timed out, retrying with the same key',
+      saved: 'saved to HubSpot',
+    };
+
+    const render = () => {
+      const recent = ops.slice(-5);
+      if (!recent.length) {
+        list.innerHTML = '<li class="empty">Nothing waiting. Everything is in HubSpot.</li>';
+        return;
+      }
+      list.innerHTML = recent
+        .map(
+          (o) => `<li class="op op--${o.state}">
+            <span class="dot" aria-hidden="true"></span>
+            <span class="what">${o.what}</span>
+            <span class="key mono">key ${o.key}${o.tries > 1 ? ` · sent ${o.tries}×, saved once` : ''}</span>
+            <span class="state mono">${label[o.state]}</span>
+          </li>`,
+        )
+        .join('');
+    };
+
+    const drain = async () => {
+      if (draining) return;
+      draining = true;
+      for (const op of ops) {
+        if (!online) break;
+        if (op.state !== 'waiting') continue;
+        op.state = 'sending';
+        op.tries += 1;
+        render();
+        await wait(650);
+        if (retryNext) {
+          retryNext = false;
+          op.state = 'retrying';
+          render();
+          await wait(1100);
+          op.tries += 1;
+          op.state = 'sending';
+          render();
+          await wait(550);
+        }
+        op.state = 'saved';
+        render();
+        await wait(250);
+      }
+      draining = false;
+    };
+
+    root.querySelectorAll<HTMLButtonElement>('[data-act]').forEach((b) =>
+      b.addEventListener('click', () => {
+        ops.push({ id: nextId++, key: hex(), what: b.dataset.act ?? 'Change', state: 'waiting', tries: 0 });
+        render();
+        if (online) drain();
+      }),
+    );
+
+    toggle.addEventListener('click', () => {
+      online = !online;
+      toggle.setAttribute('aria-checked', String(online));
+      toggleLabel.textContent = online ? 'Signal on' : 'No signal';
+      root.classList.toggle('is-offline', !online);
+      if (online) {
+        retryNext = ops.some((o) => o.state === 'waiting');
+        drain();
+      }
+    });
+  });
+</script>
+
+<style>
+  .oq {
+    margin: 0;
+  }
+
+  .oq-grid {
+    display: grid;
+    grid-template-columns: minmax(180px, 0.8fr) minmax(0, 1.2fr);
+    gap: clamp(16px, 3vw, 28px);
+    align-items: center;
+    padding: clamp(16px, 3vw, 28px);
+    background: var(--paper-raised);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+  }
+
+  .phone {
+    position: relative;
+    aspect-ratio: 9 / 18.5;
+    max-height: 430px;
+    justify-self: center;
+    width: 100%;
+    max-width: 210px;
+    border-radius: 30px;
+    border: 7px solid var(--ink);
+    background: #e9eef0;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .phone {
+      border-color: #3a3f45;
+      background: #1c2329;
+    }
+  }
+
+  .notch {
+    position: absolute;
+    top: 6px;
+    left: 50%;
+    width: 34%;
+    height: 14px;
+    transform: translateX(-50%);
+    background: var(--ink);
+    border-radius: 99px;
+    z-index: 3;
+  }
+
+  .status-bar {
+    position: absolute;
+    top: 6px;
+    left: 0;
+    right: 0;
+    z-index: 2;
+    display: flex;
+    justify-content: space-between;
+    padding: 0 16px;
+    font-size: 0.62rem;
+    font-weight: 600;
+    color: #1d2226;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .status-bar {
+      color: #dfe6ea;
+    }
+  }
+
+  .bars {
+    display: inline-flex;
+    align-items: flex-end;
+    gap: 1.5px;
+    height: 9px;
+  }
+
+  .bars i {
+    width: 2.5px;
+    background: currentColor;
+    border-radius: 1px;
+    transition: opacity 0.3s;
+  }
+
+  .bars i:nth-child(1) {
+    height: 30%;
+  }
+  .bars i:nth-child(2) {
+    height: 55%;
+  }
+  .bars i:nth-child(3) {
+    height: 78%;
+  }
+  .bars i:nth-child(4) {
+    height: 100%;
+  }
+
+  .is-offline .bars i {
+    opacity: 0.22;
+  }
+
+  .phone-map {
+    position: absolute;
+    inset: 0;
+  }
+
+  .phone-map svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .road {
+    fill: none;
+    stroke: #fff;
+    stroke-width: 3;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .road--minor {
+    stroke-width: 1.5;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .road {
+      stroke: #2c353d;
+    }
+  }
+
+  .route {
+    fill: none;
+    stroke: var(--blue);
+    stroke-width: 2.5;
+    stroke-dasharray: 5 4;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .pin {
+    position: absolute;
+    width: 9px;
+    height: 9px;
+    margin: -4.5px 0 0 -4.5px;
+    border-radius: 50%;
+    background: #8a949c;
+    border: 1.5px solid #fff;
+  }
+
+  .pin--hot {
+    background: var(--red);
+  }
+
+  .pin--me {
+    width: 14px;
+    height: 14px;
+    margin: -7px 0 0 -7px;
+    background: var(--blue);
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--blue) 25%, transparent);
+  }
+
+  .sheet {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 8px 14px 18px;
+    background: var(--paper-raised);
+    border-radius: 16px 16px 0 0;
+    box-shadow: 0 -6px 20px rgb(0 0 0 / 0.1);
+  }
+
+  .grabber {
+    display: block;
+    width: 30px;
+    height: 3px;
+    margin: 0 auto 10px;
+    border-radius: 2px;
+    background: var(--rule);
+  }
+
+  .acct-label {
+    margin: 0;
+    font-size: 0.58rem;
+    color: var(--ink-3);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .acct {
+    margin: 2px 0 0;
+    font-size: 0.78rem;
+    font-weight: 600;
+    line-height: 1.25;
+  }
+
+  .panel {
+    display: grid;
+    gap: 14px;
+    min-width: 0;
+  }
+
+  .panel-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 36px;
+    padding: 4px 12px 4px 5px;
+    border-radius: 999px;
+    border: 1px solid var(--rule);
+    background: var(--paper);
+    cursor: pointer;
+    font-size: 0.8rem;
+    font-weight: 560;
+  }
+
+  .knob {
+    width: 34px;
+    height: 20px;
+    border-radius: 99px;
+    background: var(--green);
+    position: relative;
+    transition: background 0.25s;
+  }
+
+  .knob::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 16px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #fff;
+    transition: left 0.25s var(--ease);
+  }
+
+  .is-offline .knob {
+    background: var(--ink-3);
+  }
+
+  .is-offline .knob::after {
+    left: 2px;
+  }
+
+  .acts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .act {
+    min-height: 38px;
+    padding: 6px 14px;
+  }
+
+  .queue {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 6px;
+    min-height: 168px;
+    align-content: start;
+  }
+
+  .queue :global(.empty) {
+    font-size: var(--step--1);
+    color: var(--ink-3);
+    padding: 10px 0;
+  }
+
+  .queue :global(.op) {
+    display: grid;
+    grid-template-columns: 10px 1fr auto;
+    grid-template-areas:
+      'dot what state'
+      'dot key key';
+    column-gap: 10px;
+    align-items: center;
+    padding: 8px 12px;
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    background: var(--paper);
+    font-size: 0.82rem;
+    animation: op-in 0.35s var(--ease);
+  }
+
+  @keyframes op-in {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+  }
+
+  .queue :global(.dot) {
+    grid-area: dot;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--ink-3);
+  }
+
+  .queue :global(.what) {
+    grid-area: what;
+    font-weight: 560;
+  }
+
+  .queue :global(.key) {
+    grid-area: key;
+    font-size: 0.68rem;
+    color: var(--ink-3);
+  }
+
+  .queue :global(.state) {
+    grid-area: state;
+    font-size: 0.68rem;
+    color: var(--ink-3);
+    text-align: right;
+  }
+
+  .queue :global(.op--waiting .dot) {
+    background: var(--ochre);
+  }
+
+  .queue :global(.op--sending .dot) {
+    background: var(--blue);
+    animation: blink 0.8s infinite;
+  }
+
+  .queue :global(.op--retrying .dot) {
+    background: var(--red);
+  }
+
+  .queue :global(.op--retrying .state) {
+    color: var(--red);
+  }
+
+  .queue :global(.op--saved .dot) {
+    background: var(--green);
+  }
+
+  .queue :global(.op--saved .state) {
+    color: var(--green);
+  }
+
+  @keyframes blink {
+    50% {
+      opacity: 0.3;
+    }
+  }
+
+  figcaption {
+    margin-top: 12px;
+    font-size: var(--step--1);
+    color: var(--ink-3);
+  }
+
+  @media (max-width: 560px) {
+    .oq-grid {
+      grid-template-columns: 1fr;
+    }
+    .phone {
+      max-width: 170px;
+    }
+    .queue :global(.op) {
+      grid-template-columns: 10px 1fr;
+      grid-template-areas:
+        'dot what'
+        'dot state'
+        'dot key';
+    }
+    .queue :global(.state) {
+      text-align: left;
+    }
+  }
+</style>

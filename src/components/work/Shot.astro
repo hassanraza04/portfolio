@@ -1,0 +1,91 @@
+---
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+
+interface Props {
+  src: ImageMetadata;
+  alt: string;
+  kind?: 'desktop' | 'mobile' | 'wide';
+  address?: string;
+  sizes?: string;
+  eager?: boolean;
+  class?: string;
+}
+
+const { src, alt, kind = 'desktop', address, sizes = '(max-width: 900px) 100vw, 720px', eager = false, class: className } = Astro.props;
+const widths = kind === 'mobile' ? [240, 390, 600] : [480, 800, 1200, 1600];
+---
+
+<div class:list={['shot', `shot--${kind}`, className]}>
+  {
+    kind === 'desktop' && (
+      <div class="chrome" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+        {address && <span class="addr mono">{address}</span>}
+      </div>
+    )
+  }
+  <Image src={src} alt={alt} widths={widths.filter((w) => w <= src.width)} sizes={sizes} loading={eager ? 'eager' : 'lazy'} />
+</div>
+
+<style>
+  .shot {
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    overflow: hidden;
+    background: var(--paper-raised);
+    box-shadow: var(--shadow);
+  }
+
+  .shot img {
+    width: 100%;
+    height: auto;
+  }
+
+  .chrome {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--rule);
+    background: var(--paper-sunk);
+  }
+
+  .chrome i {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--rule);
+  }
+
+  .addr {
+    margin-left: 10px;
+    padding: 2px 10px;
+    border-radius: 6px;
+    background: var(--paper-raised);
+    font-size: 0.68rem;
+    color: var(--ink-3);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+
+  .shot--mobile {
+    border-radius: 26px;
+    border: 6px solid var(--ink);
+    max-width: 240px;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .shot--mobile {
+      border-color: #3a3f45;
+    }
+  }
+
+  .shot--wide {
+    box-shadow: none;
+  }
+</style>

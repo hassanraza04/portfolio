@@ -1,0 +1,206 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import Visual from './work/Visual.astro';
+import FlowLine from './work/FlowLine.astro';
+import { url } from '../lib/url';
+
+interface Props {
+  entry: CollectionEntry<'work'>;
+}
+
+const { entry } = Astro.props;
+const d = entry.data;
+const href = url(`work/${entry.id}/`);
+const n = String(d.order).padStart(2, '0');
+const external = d.links.filter((l) => l.href.startsWith('http'));
+---
+
+<article class="row" id={`work-${entry.id}`} data-reveal>
+  <header class="head">
+    <p class="label">
+      <span class="num">{n}</span>
+      {d.context}
+    </p>
+    <h3><a href={href}>{d.title}</a></h3>
+    <p class="tagline">{d.tagline}</p>
+  </header>
+
+  <div class="visual">
+    <Visual entry={entry} />
+  </div>
+
+  <div class="body">
+    <p class="summary">{d.summary}</p>
+
+    {
+      d.facts.length > 0 && (
+        <dl class="facts">
+          {d.facts.map((f) => (
+            <div>
+              <dt>{f.value}</dt>
+              <dd>{f.label}</dd>
+            </div>
+          ))}
+        </dl>
+      )
+    }
+
+    <FlowLine steps={d.flow} />
+
+    <div class="links">
+      <a class="arrow-link" href={href}>
+        Read the write-up
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6"></path></svg>
+      </a>
+      {
+        external.map((l) => (
+          <a class="ext" href={l.href} rel="noopener">
+            {l.label}
+            <span aria-hidden="true">↗</span>
+          </a>
+        ))
+      }
+    </div>
+  </div>
+</article>
+
+<style>
+  .row {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    grid-template-areas:
+      'head visual'
+      'body visual';
+    grid-template-rows: auto 1fr;
+    column-gap: clamp(32px, 5vw, 80px);
+    row-gap: 22px;
+    padding-block: clamp(48px, 7vw, 88px);
+    border-top: 1px solid var(--rule);
+  }
+
+  .row:first-of-type {
+    border-top: 0;
+    padding-top: 0;
+  }
+
+  .head {
+    grid-area: head;
+    display: grid;
+    gap: 12px;
+    align-content: start;
+  }
+
+  .visual {
+    grid-area: visual;
+    min-width: 0;
+    align-self: start;
+  }
+
+  .body {
+    grid-area: body;
+    display: grid;
+    gap: 24px;
+    align-content: start;
+  }
+
+  .label {
+    display: flex;
+    gap: 12px;
+    align-items: baseline;
+  }
+
+  .num {
+    color: var(--blue);
+  }
+
+  h3 {
+    font-size: var(--step-3);
+    font-weight: 460;
+  }
+
+  h3 a {
+    text-decoration: none;
+    background-image: linear-gradient(currentColor, currentColor);
+    background-size: 0 1.5px;
+    background-repeat: no-repeat;
+    background-position: 0 92%;
+    transition: background-size 0.4s var(--ease);
+  }
+
+  h3 a:hover {
+    background-size: 100% 1.5px;
+  }
+
+  .tagline {
+    margin: 0;
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: var(--step-1);
+    color: var(--ink-2);
+    line-height: 1.35;
+  }
+
+  .summary {
+    margin: 0;
+    color: var(--ink-2);
+  }
+
+  .facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 16px;
+    margin: 0;
+    padding-block: 18px;
+    border-block: 1px solid var(--rule);
+  }
+
+  .facts div {
+    display: grid;
+    gap: 4px;
+    align-content: start;
+  }
+
+  .facts dt {
+    font-family: var(--serif);
+    font-size: var(--step-2);
+    line-height: 1;
+    letter-spacing: -0.01em;
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+
+  .facts dd {
+    margin: 0;
+    font-size: var(--step--2);
+    color: var(--ink-3);
+    line-height: 1.4;
+  }
+
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 24px;
+  }
+
+  .ext {
+    font-size: var(--step--1);
+    color: var(--ink-2);
+    text-decoration: none;
+  }
+
+  .ext:hover {
+    color: var(--blue);
+  }
+
+  @media (max-width: 960px) {
+    .row {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas:
+        'head'
+        'visual'
+        'body';
+      grid-template-rows: auto;
+      row-gap: 28px;
+    }
+  }
+</style>
