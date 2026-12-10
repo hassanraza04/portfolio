@@ -2,14 +2,14 @@
 title: Qlub Field
 order: 3
 tagline: A sales app that keeps working when the signal doesn't.
-summary: An iPhone app and website for Qlub's US field-sales team. Every account is on a map. Visit check-ins and call logs save straight to HubSpot under the rep's own name, and anything logged offline waits on the phone until it can be sent.
-context: Built at Qlub · Internal tool
+summary: I built this on my own during my internship. It's an iPhone app, a website and a backend for Qlub's US field-sales team. Every account is on a map, visit check-ins and call logs save straight to HubSpot under the rep's own name, and anything logged offline waits on the phone until it can be sent.
+context: Solo build at Qlub · Internal tool
 role: Built it on my own, from spec to pilot
 when: 2026
 stack: [TypeScript, React Native, Expo, Supabase, PostgreSQL, HubSpot API, Cloudflare Pages, Sentry]
 flow: [Rep's iPhone, Offline queue, Supabase backend, HubSpot]
 facts:
-  - { value: '3', label: 'parts: iPhone app, website, backend' }
+  - { value: 'Solo', label: 'iPhone app, website and backend, spec to pilot' }
   - { value: '1', label: sign-in per rep, with their own HubSpot account }
 visual: qlub
 ---
