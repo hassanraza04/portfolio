@@ -1,0 +1,497 @@
+---
+import { getCollection, render, type CollectionEntry } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Visual from '../../components/work/Visual.astro';
+import StageLine from '../../components/work/StageLine.astro';
+import Shot from '../../components/work/Shot.astro';
+import { url } from '../../lib/url';
+
+export async function getStaticPaths() {
+  const entries = (await getCollection('work')).sort((a, b) => a.data.order - b.data.order);
+  return entries.map((entry, i) => ({
+    params: { slug: entry.id },
+    props: {
+      entry,
+      prev: entries[(i - 1 + entries.length) % entries.length],
+      next: entries[(i + 1) % entries.length],
+    },
+  }));
+}
+
+interface Props {
+  entry: CollectionEntry<'work'>;
+  prev: CollectionEntry<'work'>;
+  next: CollectionEntry<'work'>;
+}
+
+const { entry, prev, next } = Astro.props;
+const d = entry.data;
+const { Content } = await render(entry);
+const n = String(d.order).padStart(2, '0');
+
+// Images already shown inside the project's visual are not repeated in the gallery.
+const usedByVisual: Record<string, number> = { spend: 2, wastegrid: 1, dormshare: 1 };
+const gallery = d.images.slice(usedByVisual[d.visual] ?? 0);
+const hasStageLineInVisual = d.visual === 'wastegrid' || d.visual === 'dormshare';
+---
+
+<Base title={d.title} description={`${d.tagline} ${d.summary}`}>
+  <article class="case">
+    <header class="wrap head">
+      <a class="back" href={url('#work')}>
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8H3M7 4 3 8l4 4" fill="none" stroke="currentColor" stroke-width="1.6"></path></svg>
+        All work
+      </a>
+      <p class="label"><span class="num">{n}</span> {d.context}</p>
+      <h1>{d.title}</h1>
+      <p class="tagline">{d.tagline}</p>
+
+      <dl class="meta">
+        <div>
+          <dt class="label">Role</dt>
+          <dd>{d.role}</dd>
+        </div>
+        <div>
+          <dt class="label">When</dt>
+          <dd>{d.when}</dd>
+        </div>
+        {
+          d.team.length > 0 && (
+            <div>
+              <dt class="label">With</dt>
+              <dd>
+                {d.team.map((p, i) => (
+                  <>
+                    {p.href ? <a href={p.href}>{p.name}</a> : p.name}
+                    {i < d.team.length - 1 ? ', ' : ''}
+                  </>
+                ))}
+              </dd>
+            </div>
+          )
+        }
+        <div class="wide">
+          <dt class="label">Stack</dt>
+          <dd class="stack">{d.stack.map((s) => <span class="chip">{s}</span>)}</dd>
+        </div>
+        {
+          d.links.length > 0 && (
+            <div>
+              <dt class="label">Links</dt>
+              <dd class="links">
+                {d.links.map((l) => (
+                  <a href={l.href} rel="noopener">
+                    {l.label} <span aria-hidden="true">↗</span>
+                  </a>
+                ))}
+              </dd>
+            </div>
+          )
+        }
+      </dl>
+    </header>
+
+    <div class="wrap visual">
+      <div class="visual-inner" data-v={d.visual}>
+        <Visual entry={entry} />
+      </div>
+    </div>
+
+    {
+      !hasStageLineInVisual && (
+        <div class="wrap flow">
+          <p class="label">How it fits together</p>
+          <StageLine stages={d.flow} label={`How ${d.title} fits together`} />
+        </div>
+      )
+    }
+
+    <div class="wrap body">
+      <aside class="aside">
+        <p class="summary">{d.summary}</p>
+        {
+          d.facts.length > 0 && (
+            <dl class="facts">
+              {d.facts.map((f) => (
+                <div>
+                  <dt>{f.value}</dt>
+                  <dd>{f.label}</dd>
+                </div>
+              ))}
+            </dl>
+          )
+        }
+      </aside>
+      <div class="prose">
+        <Content />
+      </div>
+    </div>
+
+    {
+      gallery.length > 0 && (
+        <div class="wrap gallery">
+          {gallery.map((img) => (
+            <figure class:list={['g', `g--${img.kind}`]}>
+              <Shot src={img.src} alt={img.alt} kind={img.kind} sizes={img.kind === 'mobile' ? '260px' : '(max-width: 900px) 100vw, 1100px'} />
+              {img.caption && <figcaption>{img.caption}</figcaption>}
+            </figure>
+          ))}
+        </div>
+      )
+    }
+
+    <nav class="wrap pager" aria-label="More projects">
+      <a href={url(`work/${prev.id}/`)} class="p">
+        <span class="label">Previous</span>
+        <span class="t">{prev.data.title}</span>
+      </a>
+      <a href={url(`work/${next.id}/`)} class="p p--next">
+        <span class="label">Next</span>
+        <span class="t">{next.data.title}</span>
+      </a>
+    </nav>
+  </article>
+</Base>
+
+<style>
+  .case {
+    padding-bottom: clamp(48px, 8vw, 96px);
+  }
+
+  .head {
+    display: grid;
+    gap: 16px;
+    padding-top: clamp(32px, 6vw, 72px);
+    padding-bottom: clamp(36px, 5vw, 56px);
+  }
+
+  .back {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    width: fit-content;
+    font-size: var(--step--1);
+    color: var(--ink-3);
+    text-decoration: none;
+    margin-bottom: clamp(12px, 3vw, 28px);
+  }
+
+  .back svg {
+    width: 14px;
+    height: 14px;
+    transition: transform 0.25s var(--ease);
+  }
+
+  .back:hover {
+    color: var(--ink);
+  }
+
+  .back:hover svg {
+    transform: translateX(-3px);
+  }
+
+  .num {
+    color: var(--blue);
+    margin-right: 8px;
+  }
+
+  h1 {
+    font-size: clamp(3rem, 2rem + 5vw, 6.5rem);
+    font-weight: 440;
+    letter-spacing: -0.035em;
+    line-height: 0.95;
+  }
+
+  .tagline {
+    margin: 0;
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: var(--step-2);
+    color: var(--ink-2);
+    max-width: 30em;
+    line-height: 1.25;
+  }
+
+  .meta {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 20px 32px;
+    margin: 24px 0 0;
+    padding-top: 24px;
+    border-top: 1px solid var(--rule);
+  }
+
+  .meta div {
+    display: grid;
+    gap: 6px;
+    align-content: start;
+  }
+
+  .meta .wide {
+    grid-column: span 2;
+  }
+
+  .meta dd {
+    margin: 0;
+    font-size: var(--step--1);
+    color: var(--ink-2);
+  }
+
+  .stack {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+  }
+
+  .links a {
+    color: var(--blue);
+    text-decoration: none;
+    font-weight: 560;
+  }
+
+  .visual {
+    margin-bottom: clamp(40px, 6vw, 72px);
+  }
+
+  .visual-inner[data-v='karachi'] {
+    max-width: 720px;
+  }
+
+  .visual-inner[data-v='failspec'] {
+    max-width: 820px;
+  }
+
+  .visual-inner[data-v='qlub'],
+  .visual-inner[data-v='recurve'] {
+    max-width: 920px;
+  }
+
+  .visual-inner[data-v='spend'] {
+    max-width: 1060px;
+  }
+
+  .flow {
+    display: grid;
+    gap: 18px;
+    margin-bottom: clamp(40px, 6vw, 72px);
+  }
+
+  .body {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    gap: clamp(32px, 6vw, 96px);
+    align-items: start;
+  }
+
+  .aside {
+    position: sticky;
+    top: 96px;
+    display: grid;
+    gap: 24px;
+  }
+
+  .summary {
+    margin: 0;
+    font-size: var(--step-1);
+    line-height: 1.5;
+    color: var(--ink-2);
+  }
+
+  .facts {
+    margin: 0;
+    display: grid;
+    gap: 16px;
+    padding-top: 20px;
+    border-top: 1px solid var(--rule);
+  }
+
+  .facts div {
+    display: grid;
+    gap: 2px;
+  }
+
+  .facts dt {
+    font-family: var(--serif);
+    font-size: var(--step-3);
+    line-height: 1;
+    letter-spacing: -0.02em;
+  }
+
+  .facts dd {
+    margin: 0;
+    font-size: var(--step--1);
+    color: var(--ink-3);
+  }
+
+  /* ---------- markdown ---------- */
+  .prose {
+    max-width: 42rem;
+    font-size: var(--step-0);
+    line-height: 1.7;
+  }
+
+  .prose :global(h2) {
+    font-size: var(--step-2);
+    margin: 2.2em 0 0.6em;
+  }
+
+  .prose :global(h2:first-child) {
+    margin-top: 0;
+  }
+
+  .prose :global(p),
+  .prose :global(li) {
+    color: var(--ink-2);
+  }
+
+  .prose :global(strong) {
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .prose :global(ul),
+  .prose :global(ol) {
+    padding-left: 1.2em;
+    margin: 0 0 1.2em;
+    display: grid;
+    gap: 0.5em;
+  }
+
+  .prose :global(li::marker) {
+    color: var(--blue);
+  }
+
+  .prose :global(code) {
+    font-size: 0.86em;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: var(--paper-sunk);
+  }
+
+  .prose :global(table) {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 1.4em 0;
+    font-size: var(--step--1);
+    display: block;
+    overflow-x: auto;
+  }
+
+  .prose :global(th),
+  .prose :global(td) {
+    padding: 10px 12px 10px 0;
+    border-bottom: 1px solid var(--rule);
+    text-align: left;
+  }
+
+  .prose :global(th) {
+    font-family: var(--mono);
+    font-size: var(--step--2);
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ink-3);
+    border-bottom-color: var(--ink);
+  }
+
+  .prose :global(td:last-child),
+  .prose :global(th:last-child) {
+    text-align: right;
+    font-family: var(--mono);
+    white-space: nowrap;
+    padding-right: 0;
+  }
+
+  /* ---------- gallery ---------- */
+  .gallery {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: clamp(24px, 4vw, 48px);
+    margin-top: clamp(56px, 8vw, 104px);
+  }
+
+  .g {
+    margin: 0;
+    grid-column: span 12;
+    display: grid;
+    gap: 12px;
+  }
+
+  .g--mobile {
+    grid-column: span 4;
+    justify-items: center;
+  }
+
+  .g--desktop:has(+ .g--mobile) {
+    grid-column: span 8;
+  }
+
+  .g figcaption {
+    font-size: var(--step--1);
+    color: var(--ink-3);
+  }
+
+  /* ---------- pager ---------- */
+  .pager {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-top: clamp(64px, 9vw, 120px);
+  }
+
+  .p {
+    display: grid;
+    gap: 6px;
+    padding: 22px 0;
+    border-top: 1px solid var(--ink);
+    text-decoration: none;
+  }
+
+  .p--next {
+    text-align: right;
+  }
+
+  .t {
+    font-family: var(--serif);
+    font-size: var(--step-2);
+    transition: color 0.2s;
+  }
+
+  .p:hover .t {
+    color: var(--blue);
+  }
+
+  @media (max-width: 960px) {
+    .meta {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .body {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .aside {
+      position: static;
+    }
+    .facts {
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    }
+    .g--mobile,
+    .g--desktop:has(+ .g--mobile) {
+      grid-column: span 12;
+    }
+  }
+
+  @media (max-width: 520px) {
+    .meta {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .meta .wide {
+      grid-column: auto;
+    }
+  }
+</style>

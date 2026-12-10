@@ -1,0 +1,57 @@
+---
+import Base from '../layouts/Base.astro';
+import Contours from '../components/Contours.astro';
+import { url } from '../lib/url';
+---
+
+<Base title="Not found" description="This page doesn't exist.">
+  <section class="nf">
+    <Contours class="nf-contours" seed={404} />
+    <div class="wrap inner">
+      <p class="label pin-label">404 · 0 rows returned</p>
+      <h1>This page didn't survive the <em>cleanup.</em></h1>
+      <p class="lede">It may have been merged into something else, or it never existed. Either way, the rest of the site is still here.</p>
+      <a class="btn" href={url('')}>Back to the start</a>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .nf {
+    position: relative;
+    overflow: hidden;
+    min-height: 72vh;
+    display: grid;
+    align-items: center;
+    padding-block: 96px;
+  }
+
+  .nf :global(.nf-contours) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    mask-image: radial-gradient(90% 80% at 60% 50%, #000 30%, transparent 80%);
+    -webkit-mask-image: radial-gradient(90% 80% at 60% 50%, #000 30%, transparent 80%);
+  }
+
+  .inner {
+    position: relative;
+    display: grid;
+    gap: 24px;
+    justify-items: start;
+  }
+
+  h1 {
+    font-size: var(--step-4);
+    max-width: 14em;
+  }
+
+  em {
+    color: var(--red);
+  }
+
+  .lede {
+    margin: 0;
+  }
+</style>
