@@ -1,0 +1,453 @@
+---
+import { jobs, study, campus, earlier, education, monthIndex, MONTHS } from '../data/experience';
+import { url } from '../lib/url';
+
+const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const fmt = (m: string) => {
+  const [y, mo] = m.split('-').map(Number);
+  return `${MONTH_NAMES[mo - 1]} ${y}`;
+};
+const range = (start: string, end: string | null) => `${fmt(start)} – ${end ? fmt(end) : 'now'}`;
+const col = (start: string, end: string | null) => {
+  const s = monthIndex(start);
+  const e = end ? monthIndex(end) : MONTHS - 1;
+  return `grid-column: ${s + 1} / ${e + 2}`;
+};
+const jobRange = (j: (typeof jobs)[number]) => {
+  const starts = j.roles.map((r) => r.start).sort();
+  const ends = j.roles.map((r) => r.end);
+  const end = ends.includes(null) ? null : (ends as string[]).sort().at(-1)!;
+  return range(starts[0], end);
+};
+
+const yearTicks = [
+  { label: '2025', at: monthIndex('2025-01') },
+  { label: '2026', at: monthIndex('2026-01') },
+];
+const linkFor = (href?: string) => (href?.startsWith('#') ? href : href ? url(href) : undefined);
+---
+
+<section class="section" id="experience" aria-labelledby="experience-title">
+  <div class="wrap">
+    <header class="sec-head">
+      <p class="label pin-label">Experience</p>
+      <h2 id="experience-title">Mostly data work, often more than one at a time.</h2>
+      <p>Four teams since my first year, alongside classes in three cities.</p>
+    </header>
+
+    <figure class="tl" style={`--months: ${MONTHS}; --y25: ${yearTicks[0].at}; --y26: ${yearTicks[1].at}`} data-reveal>
+      <div class="tl-row tl-axis" aria-hidden="true">
+        <span class="tl-name"></span>
+        <div class="tl-track">
+          <span class="tick" style="grid-column: 1 / 2">Aug 2024</span>
+          {yearTicks.map((t) => <span class="tick tick--year" style={`grid-column: ${t.at + 1} / span 3`}>{t.label}</span>)}
+          <span class="tick tick--now" style={`grid-column: ${MONTHS} / ${MONTHS + 1}`}>now</span>
+        </div>
+      </div>
+
+      <div class="tl-row tl-study">
+        <span class="tl-name">
+          <span class="org">Studying in</span>
+        </span>
+        <div class="tl-track">
+          {
+            study.map((s) => (
+              <span class="seg" style={col(s.start, s.end)} title={`${s.label}, ${range(s.start, s.end)}`}>
+                {s.label}
+              </span>
+            ))
+          }
+        </div>
+      </div>
+
+      {
+        jobs.map((j) => (
+          <div class="tl-row">
+            <span class="tl-name">
+              <span class="org">{j.org}</span>
+              <span class="role">{j.roles[0].label}</span>
+            </span>
+            <div class="tl-track">
+              {j.roles
+                .slice()
+                .reverse()
+                .map((r, i) => (
+                  <span
+                    class:list={['bar', { 'bar--past': j.roles.length > 1 && i === 0, 'bar--live': r.end === null }]}
+                    style={col(r.start, r.end)}
+                    title={`${r.label}, ${range(r.start, r.end)}`}
+                  />
+                ))}
+            </div>
+          </div>
+        ))
+      }
+
+      <figcaption class="visually-hidden">
+        Timeline from August 2024 to now. Research at NYU Abu Dhabi from February 2025 to July 2026; Mercor from July 2025 to July 2026;
+        Seez from December 2025 to March 2026; Qlub from September 2026 to now.
+      </figcaption>
+    </figure>
+
+    <div class="jobs">
+      {
+        jobs.map((j) => (
+          <article class="job" data-reveal>
+            <div class="job-meta">
+              <p class="mono when">{jobRange(j)}</p>
+              <p class="where">{j.where}</p>
+            </div>
+            <div class="job-body">
+              <h3>
+                {j.org}
+                <span class="note">{j.orgNote}</span>
+              </h3>
+              <ul class="roles">
+                {j.roles.map((r) => (
+                  <li>
+                    {r.label}
+                    {j.roles.length > 1 && <span class="mono">{range(r.start, r.end)}</span>}
+                  </li>
+                ))}
+              </ul>
+              <ul class="points">
+                {j.points.map((p) => (
+                  <li>
+                    {p.text}
+                    {p.href && (
+                      <>
+                        {' '}
+                        <a href={linkFor(p.href)}>{p.linkText} →</a>
+                      </>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </article>
+        ))
+      }
+    </div>
+
+    <div class="side">
+      <div class="campus">
+        <h3 class="side-title">On campus and in the community</h3>
+        <ul>
+          {
+            campus.map((c) => (
+              <li>
+                <p class="c-head">
+                  <strong>{c.role}</strong>, {c.org}
+                </p>
+                <p class="mono c-when">
+                  {c.when} · {c.where}
+                </p>
+                {c.note && <p class="c-note">{c.note}</p>}
+              </li>
+            ))
+          }
+          <li>
+            <p class="c-head">
+              <strong>{earlier.role}</strong>, {earlier.org}
+            </p>
+            <p class="mono c-when">{earlier.when} · my first internship</p>
+            <p class="c-note">{earlier.note}</p>
+          </li>
+        </ul>
+      </div>
+
+      <div class="edu">
+        <h3 class="side-title">Education</h3>
+        <ul>
+          {
+            education.map((e) => (
+              <li>
+                <p class="c-head">
+                  <strong>{e.school}</strong>
+                </p>
+                <p class="mono c-when">{e.when}</p>
+                <p class="c-note">{e.detail}</p>
+                <p class="c-note">{e.extra}</p>
+                {e.courses && (
+                  <ul class="courses" aria-label="Selected coursework">
+                    {e.courses.map((c) => (
+                      <li>{c}</li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  /* ---------- timeline ---------- */
+  .tl {
+    margin: 0 0 clamp(56px, 8vw, 96px);
+    display: grid;
+    gap: 10px;
+  }
+
+  .tl-row {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: 20px;
+    align-items: center;
+  }
+
+  .tl-track {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(var(--months), minmax(0, 1fr));
+    align-items: center;
+    min-height: 26px;
+    background:
+      linear-gradient(var(--rule), var(--rule)) calc(var(--y25) / var(--months) * 100%) 0 / 1px 100% no-repeat,
+      linear-gradient(var(--rule), var(--rule)) calc(var(--y26) / var(--months) * 100%) 0 / 1px 100% no-repeat,
+      linear-gradient(var(--rule-soft), var(--rule-soft)) 0 50% / 100% 1px no-repeat;
+  }
+
+  .tl-axis .tl-track {
+    background: none;
+    min-height: 0;
+  }
+
+  .tick {
+    grid-row: 1;
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    color: var(--ink-3);
+    white-space: nowrap;
+  }
+
+  .tick--year {
+    padding-left: 6px;
+    border-left: 1px solid var(--rule);
+  }
+
+  .tick--now {
+    justify-self: end;
+    color: var(--blue);
+  }
+
+  .tl-name {
+    display: grid;
+    line-height: 1.25;
+  }
+
+  .org {
+    font-weight: 600;
+    font-size: var(--step--1);
+  }
+
+  .role {
+    font-size: var(--step--2);
+    color: var(--ink-3);
+  }
+
+  .bar,
+  .seg {
+    grid-row: 1;
+    height: 14px;
+    border-radius: 99px;
+    background: var(--ink);
+  }
+
+  .bar--past {
+    background: var(--ink-3);
+  }
+
+  .bar--live {
+    background: linear-gradient(90deg, var(--blue) 70%, color-mix(in srgb, var(--blue) 30%, transparent));
+  }
+
+  .tl-study {
+    margin-bottom: 8px;
+    padding-bottom: 14px;
+    border-bottom: 1px dashed var(--rule);
+  }
+
+  .seg {
+    height: 26px;
+    display: flex;
+    align-items: center;
+    padding-left: 10px;
+    margin-right: 3px;
+    border-radius: 6px;
+    background: var(--paper-sunk);
+    border: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    color: var(--ink-2);
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  /* ---------- job list ---------- */
+  .jobs {
+    display: grid;
+  }
+
+  .job {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: 20px;
+    padding-block: 32px;
+    border-top: 1px solid var(--rule);
+  }
+
+  .job-meta p {
+    margin: 0;
+  }
+
+  .when {
+    font-size: var(--step--2);
+    color: var(--ink-2);
+  }
+
+  .where {
+    font-size: var(--step--1);
+    color: var(--ink-3);
+    margin-top: 4px !important;
+  }
+
+  .job h3 {
+    font-size: var(--step-2);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 14px;
+  }
+
+  .note {
+    font-family: var(--sans);
+    font-size: var(--step--1);
+    color: var(--ink-3);
+    letter-spacing: 0;
+  }
+
+  .roles {
+    list-style: none;
+    margin: 8px 0 16px;
+    padding: 0;
+    display: grid;
+    gap: 2px;
+    font-weight: 560;
+  }
+
+  .roles .mono {
+    margin-left: 10px;
+    font-size: var(--step--2);
+    font-weight: 400;
+    color: var(--ink-3);
+  }
+
+  .points {
+    margin: 0;
+    padding-left: 1.1em;
+    display: grid;
+    gap: 8px;
+    color: var(--ink-2);
+    max-width: 46em;
+  }
+
+  .points li::marker {
+    color: var(--blue);
+  }
+
+  .points a {
+    color: var(--blue);
+    text-decoration: none;
+    font-weight: 560;
+    white-space: nowrap;
+  }
+
+  /* ---------- campus + education ---------- */
+  .side {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(32px, 5vw, 72px);
+    margin-top: clamp(40px, 6vw, 72px);
+    padding-top: clamp(32px, 4vw, 48px);
+    border-top: 1px solid var(--ink);
+  }
+
+  .side-title {
+    font-size: var(--step-1);
+    margin-bottom: 20px;
+  }
+
+  .side ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .side > div > ul {
+    display: grid;
+    gap: 20px;
+  }
+
+  .side p {
+    margin: 0;
+  }
+
+  .c-head {
+    font-size: var(--step--1);
+  }
+
+  .c-when {
+    font-size: var(--step--2);
+    color: var(--ink-3);
+    margin: 2px 0 4px !important;
+  }
+
+  .c-note {
+    font-size: var(--step--1);
+    color: var(--ink-2);
+  }
+
+  .courses {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px !important;
+  }
+
+  .courses li {
+    font-size: 0.72rem;
+    padding: 2px 9px;
+    border: 1px solid var(--rule);
+    border-radius: 999px;
+    color: var(--ink-2);
+  }
+
+  @media (max-width: 760px) {
+    .tl-row {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 6px;
+    }
+    .tl-axis .tl-name {
+      display: none;
+    }
+    .tl-name {
+      grid-template-columns: auto 1fr;
+      gap: 8px;
+      align-items: baseline;
+    }
+    .tl {
+      gap: 14px;
+    }
+    .job {
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+    .side {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
