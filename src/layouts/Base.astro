@@ -18,7 +18,7 @@ interface Props {
 }
 
 const { title, description = profile.description, image = 'og.png' } = Astro.props;
-const fullTitle = title ? `${title} · Hassan Raza` : 'Hassan Raza · Data, end to end';
+const fullTitle = title ? `${title} · Hassan Raza` : 'Hassan Raza';
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const ogImage = new URL(url(image), Astro.site);
 ---

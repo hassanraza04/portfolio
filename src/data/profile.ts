@@ -8,7 +8,7 @@ export const profile = {
   linkedin: 'https://www.linkedin.com/in/hassanraza04/',
   orcid: 'https://orcid.org/0009-0008-7934-0361',
   description:
-    'Hassan Raza studies Computer Science at NYU. He builds data pipelines that make messy data trustworthy, and the apps people use on top of them.',
+    'Hassan Raza is a Computer Science student at NYU and a Business Finance Intern at Qlub. Projects include Niklo, Spend Memory and Qlub Field, plus research on energy-efficient continual learning at NYU Abu Dhabi.',
   // Set to a file in /public (for example 'hassan-raza-cv.pdf') to show CV links across the site.
   cv: 'hassan-raza-cv.pdf' as string | null,
 };

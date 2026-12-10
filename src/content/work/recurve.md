@@ -19,7 +19,7 @@ visual: recurve
 
 ## Why
 
-Subscription metrics look simple until you compute them yourself. An upgrade halfway through the month, a failed invoice, a customer who churns and then comes back: each one changes what MRR means. Recurve is my attempt to do it properly, end to end, on a stack a real data team would recognise.
+Subscription metrics look simple until you compute them yourself. An upgrade halfway through the month, a failed invoice, a customer who churns and then comes back: each one changes what MRR means. Recurve is my attempt to do it properly, from raw billing data to the dashboard, on a stack a real data team would recognise.
 
 ## What it computes
 
