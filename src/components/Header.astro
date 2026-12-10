@@ -99,6 +99,8 @@ const cvHref = profile.cv ? url(profile.cv) : null;
     background: var(--paper);
     position: relative;
     flex: none;
+    /* Centre on the capitals of the name, not on its line box. */
+    transform: translateY(-0.12rem);
   }
 
   .brand-mark::after {
