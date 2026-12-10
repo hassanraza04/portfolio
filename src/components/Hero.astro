@@ -1,7 +1,7 @@
 ---
 import Contours from './Contours.astro';
 import CleanupDemo from './CleanupDemo.astro';
-import { profile } from '../data/profile';
+import CopyEmail from './CopyEmail.astro';
 ---
 
 <section class="hero" aria-labelledby="hero-title">
@@ -12,7 +12,7 @@ import { profile } from '../data/profile';
       <p class="label pin-label">Computer Science · NYU · New York</p>
 
       <h1 id="hero-title">
-        Most of what I build starts with data <em class="pen">nobody trusts&nbsp;yet.</em>
+        Most of what I build starts with data nobody trusts&nbsp;yet.
       </h1>
 
       <p class="lede">
@@ -26,7 +26,7 @@ import { profile } from '../data/profile';
           See the work
           <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 3v10M3.5 8.5 8 13l4.5-4.5" fill="none" stroke="currentColor" stroke-width="1.6"></path></svg>
         </a>
-        <a class="btn btn--ghost" href={`mailto:${profile.email}`}>{profile.email}</a>
+        <CopyEmail />
       </div>
 
       <dl class="now">
@@ -85,17 +85,6 @@ import { profile } from '../data/profile';
     line-height: 1.02;
   }
 
-  .pen {
-    font-style: italic;
-    font-weight: 400;
-    position: relative;
-    white-space: normal;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 12' preserveAspectRatio='none'%3E%3Cpath d='M2 8.5c40-4.6 86-6.4 136-4.8 52 1.6 104 3.4 160-1.2' fill='none' stroke='%23c8371b' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-position: 0 92%;
-    background-size: 100% 0.22em;
-    padding-bottom: 0.06em;
-  }
 
   .lede {
     margin: 0;
