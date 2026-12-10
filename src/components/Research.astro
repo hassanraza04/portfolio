@@ -1,0 +1,507 @@
+---
+import { profile } from '../data/profile';
+
+// A seeded shuffle hands each of the five tasks its own 20 of the 100 connections,
+// the same proportion the paper uses (about 20% of connections per layer).
+let seed = 2025;
+const rand = () => {
+  seed = (seed * 48271) % 2147483647;
+  return seed / 2147483647;
+};
+const order = Array.from({ length: 100 }, (_, i) => i);
+for (let i = order.length - 1; i > 0; i--) {
+  const j = Math.floor(rand() * (i + 1));
+  [order[i], order[j]] = [order[j], order[i]];
+}
+const owner = new Array<number>(100);
+order.forEach((cell, i) => (owner[cell] = Math.floor(i / 20)));
+
+const tasks = [
+  { name: 'Task 0', when: 'before shipping' },
+  { name: 'Task 1', when: 'on device' },
+  { name: 'Task 2', when: 'on device' },
+  { name: 'Task 3', when: 'on device' },
+  { name: 'Task 4', when: 'on device' },
+];
+
+const captions = [
+  'A spiking network with 100 connections, none of them trained yet. Press the button to teach it its first task.',
+  'Task 0 is learned before the robot ships: 20 connections trained, then frozen.',
+  "Task 1 arrives on the device. A fresh 20 connections are trained for a single epoch with the local rule, then frozen. Task 0's connections can't be overwritten.",
+  'Task 2: same again. Frozen connections still carry signal; they just stop changing.',
+  'Task 3. No replay buffer of old images, and the network never grew.',
+  'All five tasks learned in the same network, without storing old data or adding a single neuron.',
+];
+
+const results = [
+  { value: '2×', label: 'faster on-device training', note: '2.1× on Jetson AGX Orin' },
+  { value: '38%', label: 'less memory', note: 'up to' },
+  { value: '34.5%', label: 'less power', note: 'up to' },
+  { value: '66.7%', label: 'less energy', note: 'up to' },
+];
+---
+
+<section class="section research" id="research" aria-labelledby="research-title">
+  <div class="wrap">
+    <header class="sec-head">
+      <p class="label pin-label">Research</p>
+      <h2 id="research-title">Learning new things on a small battery, without forgetting the old ones.</h2>
+    </header>
+
+    <div class="grid">
+      <div class="text">
+        <p class="intro">
+          Neural networks tend to forget an old task when they learn a new one. The usual fixes, like replaying stored data or growing
+          the network, cost memory and energy that a drone or a rover doesn't have. At NYU Abu Dhabi's eBRAIN Lab I worked with
+          Dr.&nbsp;Rachmad Vidya Wicaksana Putra and Prof.&nbsp;Muhammad Shafique on <strong>ENCL</strong>, a cheaper way for spiking
+          neural networks to keep learning after they're deployed.
+        </p>
+
+        <ol class="ideas">
+          <li>
+            <span class="i mono">01</span>
+            <div>
+              <h3>Learn locally</h3>
+              <p>
+                Train with a temporally and spatially local learning rule (TESS) instead of backpropagation through time, so each neuron
+                updates from signals it already has.
+              </p>
+            </div>
+          </li>
+          <li>
+            <span class="i mono">02</span>
+            <div>
+              <h3>Freeze what you've learned</h3>
+              <p>
+                Give each task its own slice of the network, about 20% of the connections in every layer, then freeze it so later tasks
+                can't overwrite it. No expansion, no replay.
+              </p>
+            </div>
+          </li>
+          <li>
+            <span class="i mono">03</span>
+            <div>
+              <h3>Keep training short</h3>
+              <p>A new task gets one epoch, with a higher learning rate on a cosine schedule to make up for it.</p>
+            </div>
+          </li>
+        </ol>
+
+        <p class="mine">
+          <span class="label">My part</span>
+          I ran the experiments: accuracy, processing time, memory, power and energy, across learning rules and freezing strategies, on
+          a desktop Nvidia RTX A6000 and an embedded Jetson AGX Orin.
+        </p>
+      </div>
+
+      <figure class="freeze" data-freeze>
+        <div class="freeze-top">
+          <p class="label">Split CIFAR-10 · five tasks, two classes each</p>
+          <div class="freeze-btns">
+            <button type="button" class="btn" data-freeze-next>Learn task 0</button>
+            <button type="button" class="btn btn--ghost" data-freeze-reset hidden>Start over</button>
+          </div>
+        </div>
+
+        <div class="cells" role="img" aria-label="A 10 by 10 grid of network connections. Each task claims 20 of them and freezes them.">
+          {owner.map((t) => <span class="cell" data-owner={t} />)}
+        </div>
+
+        <ol class="tasks">
+          {
+            tasks.map((t, i) => (
+              <li data-task={i}>
+                <span class="sw" aria-hidden="true" />
+                <span class="tn">{t.name}</span>
+                <span class="tc mono">{t.when}</span>
+              </li>
+            ))
+          }
+        </ol>
+
+        <p class="freeze-cap" data-freeze-cap aria-live="polite">{captions[0]}</p>
+        <script is:inline type="application/json" data-freeze-captions set:html={JSON.stringify(captions)} />
+      </figure>
+    </div>
+
+    <dl class="results">
+      {
+        results.map((r) => (
+          <div>
+            <dt>
+              <span class="note mono">{r.note}</span>
+              {r.value}
+            </dt>
+            <dd>{r.label}</dd>
+          </div>
+        ))
+      }
+    </dl>
+
+    <p class="cite">
+      <span class="label">Paper</span>
+      <span>
+        R. V. W. Putra, <strong>H. Raza</strong> and M. Shafique. <em>ENCL: Enabling Efficient Neuromorphic Continual Learning with Local
+        Learning Rule and Sub-Network Freezing Strategy.</em> Submitted to IJCNN 2026 (IEEE WCCI), special session on neuromorphic computing
+        and spiking neural networks. Results on split CIFAR-10, compared with backpropagation through time.
+      </span>
+      <a href={profile.orcid} class="arrow-link">
+        ORCID
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6"></path></svg>
+      </a>
+    </p>
+  </div>
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-freeze]').forEach((fig) => {
+    const captions: string[] = JSON.parse(fig.querySelector('[data-freeze-captions]')?.textContent ?? '[]');
+    const next = fig.querySelector<HTMLButtonElement>('[data-freeze-next]')!;
+    const reset = fig.querySelector<HTMLButtonElement>('[data-freeze-reset]')!;
+    const cap = fig.querySelector<HTMLElement>('[data-freeze-cap]')!;
+    const cells = [...fig.querySelectorAll<HTMLElement>('.cell')];
+    const chips = [...fig.querySelectorAll<HTMLElement>('[data-task]')];
+    let learned = 0;
+    let busy = false;
+
+    const paint = () => {
+      cells.forEach((c) => {
+        const t = Number(c.dataset.owner);
+        c.classList.toggle('is-frozen', t < learned);
+      });
+      chips.forEach((chip, i) => chip.classList.toggle('is-done', i < learned));
+      cap.textContent = captions[learned] ?? '';
+      next.textContent = learned >= 5 ? 'All tasks learned' : `Learn task ${learned}`;
+      next.disabled = learned >= 5;
+      reset.hidden = learned === 0;
+    };
+
+    next.addEventListener('click', () => {
+      if (busy || learned >= 5) return;
+      busy = true;
+      const t = learned;
+      chips[t]?.classList.add('is-active');
+      cells.filter((c) => Number(c.dataset.owner) === t).forEach((c) => c.classList.add('is-training'));
+      window.setTimeout(() => {
+        cells.forEach((c) => c.classList.remove('is-training'));
+        chips[t]?.classList.remove('is-active');
+        learned += 1;
+        paint();
+        busy = false;
+      }, 1100);
+    });
+
+    reset.addEventListener('click', () => {
+      learned = 0;
+      paint();
+      next.focus();
+    });
+  });
+</script>
+
+<style>
+  .research {
+    --t0: var(--blue);
+    --t1: var(--red);
+    --t2: var(--green);
+    --t3: var(--ochre);
+    --t4: var(--violet);
+    background: var(--paper-sunk);
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: clamp(36px, 6vw, 88px);
+    align-items: start;
+  }
+
+  .intro {
+    font-size: var(--step-1);
+    line-height: 1.5;
+    color: var(--ink-2);
+    margin-bottom: 36px;
+  }
+
+  .intro strong {
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .ideas {
+    list-style: none;
+    margin: 0 0 36px;
+    padding: 0;
+    display: grid;
+    gap: 22px;
+  }
+
+  .ideas li {
+    display: grid;
+    grid-template-columns: 2.4rem 1fr;
+    gap: 8px;
+    padding-top: 18px;
+    border-top: 1px solid var(--rule);
+  }
+
+  .i {
+    font-size: var(--step--2);
+    color: var(--blue);
+    padding-top: 4px;
+  }
+
+  .ideas h3 {
+    font-size: var(--step-1);
+    margin-bottom: 6px;
+  }
+
+  .ideas p {
+    margin: 0;
+    color: var(--ink-2);
+  }
+
+  .mine {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 18px 20px;
+    border-left: 3px solid var(--blue);
+    background: var(--paper);
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  }
+
+  .freeze {
+    margin: 0;
+    padding: clamp(18px, 3vw, 28px);
+    background: var(--paper-raised);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    display: grid;
+    gap: 20px;
+    position: sticky;
+    top: 92px;
+  }
+
+  .freeze-top {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .freeze-btns {
+    display: flex;
+    gap: 8px;
+  }
+
+  .btn[disabled] {
+    opacity: 0.45;
+    cursor: default;
+    transform: none;
+  }
+
+  .cells {
+    display: grid;
+    grid-template-columns: repeat(10, 1fr);
+    gap: clamp(4px, 1vw, 8px);
+  }
+
+  .cell {
+    aspect-ratio: 1;
+    border-radius: 4px;
+    background: var(--paper-sunk);
+    border: 1px solid var(--rule);
+    transition:
+      background 0.4s,
+      border-color 0.4s,
+      transform 0.4s var(--ease);
+    --c: var(--ink-3);
+  }
+
+  .cell[data-owner='0'] {
+    --c: var(--t0);
+  }
+  .cell[data-owner='1'] {
+    --c: var(--t1);
+  }
+  .cell[data-owner='2'] {
+    --c: var(--t2);
+  }
+  .cell[data-owner='3'] {
+    --c: var(--t3);
+  }
+  .cell[data-owner='4'] {
+    --c: var(--t4);
+  }
+
+  .cell.is-training {
+    background: color-mix(in srgb, var(--c) 35%, transparent);
+    border-color: var(--c);
+    animation: train 0.55s ease-in-out infinite alternate;
+  }
+
+  @keyframes train {
+    to {
+      transform: scale(0.82);
+      background: color-mix(in srgb, var(--c) 70%, transparent);
+    }
+  }
+
+  .cell.is-frozen {
+    border-color: var(--c);
+    background:
+      repeating-linear-gradient(135deg, transparent 0 3px, color-mix(in srgb, #fff 28%, transparent) 3px 4.5px),
+      var(--c);
+  }
+
+  .tasks {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .tasks li {
+    display: grid;
+    gap: 3px;
+    padding-top: 10px;
+    border-top: 3px solid var(--rule);
+    transition: border-color 0.3s;
+  }
+
+  .tasks li[data-task='0'] {
+    --c: var(--t0);
+  }
+  .tasks li[data-task='1'] {
+    --c: var(--t1);
+  }
+  .tasks li[data-task='2'] {
+    --c: var(--t2);
+  }
+  .tasks li[data-task='3'] {
+    --c: var(--t3);
+  }
+  .tasks li[data-task='4'] {
+    --c: var(--t4);
+  }
+
+  .tasks li.is-done,
+  .tasks li.is-active {
+    border-top-color: var(--c);
+  }
+
+  .sw {
+    display: none;
+  }
+
+  .tn {
+    font-size: var(--step--1);
+    font-weight: 600;
+  }
+
+  .tc {
+    font-size: 0.66rem;
+    color: var(--ink-3);
+    line-height: 1.3;
+  }
+
+  .freeze-cap {
+    margin: 0;
+    min-height: 4.6em;
+    font-size: var(--step--1);
+    color: var(--ink-2);
+  }
+
+  .results {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin: clamp(56px, 8vw, 96px) 0 0;
+    border-top: 1px solid var(--ink);
+  }
+
+  .results div {
+    padding: 22px 20px 0 0;
+    display: grid;
+    gap: 6px;
+  }
+
+  .results div + div {
+    padding-left: 20px;
+    border-left: 1px solid var(--rule);
+  }
+
+  .results dt {
+    font-family: var(--serif);
+    font-size: var(--step-4);
+    line-height: 1;
+    letter-spacing: -0.03em;
+    display: grid;
+    gap: 8px;
+  }
+
+  .results .note {
+    font-size: var(--step--2);
+    letter-spacing: 0.02em;
+    color: var(--ink-3);
+  }
+
+  .results dd {
+    margin: 0;
+    color: var(--ink-2);
+  }
+
+  .cite {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 12px 24px;
+    align-items: baseline;
+    margin: clamp(40px, 6vw, 64px) 0 0;
+    padding-top: 22px;
+    border-top: 1px solid var(--rule);
+    font-size: var(--step--1);
+    color: var(--ink-2);
+  }
+
+  .cite em {
+    color: var(--ink);
+  }
+
+  @media (max-width: 960px) {
+    .grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .freeze {
+      position: static;
+    }
+    .results {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .results div:nth-child(3) {
+      padding-left: 0;
+      border-left: 0;
+    }
+    .results div:nth-child(n + 3) {
+      padding-top: 28px;
+    }
+    .cite {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 520px) {
+    .tasks {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 4px;
+    }
+    .tc {
+      display: none;
+    }
+    .results dt {
+      font-size: var(--step-3);
+    }
+  }
+</style>
