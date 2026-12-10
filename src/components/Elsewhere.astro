@@ -1,0 +1,212 @@
+---
+import { Image } from 'astro:assets';
+import photo from '../assets/me/hassan.jpg';
+import TravelMap from './TravelMap.astro';
+import { url } from '../lib/url';
+
+const columns = [
+  {
+    title: 'Competitions',
+    items: [
+      { head: 'National Science Bowl Pakistan', body: 'Regional winners and national runners-up in 2023, regional runners-up in 2024. Now I help run it.' },
+      { head: 'Top 50 Under-20 Mathematicians in Pakistan', body: 'Qualified in 2023.' },
+      { head: 'Hypercube VI', body: 'Won the maths module.' },
+      { head: 'Scinnova V', body: 'Runners-up in cryptography.' },
+      { head: "Scientist's Enigma 4.0", body: 'Won the medical sciences stream.' },
+    ],
+  },
+  {
+    title: 'Teaching and mentoring',
+    items: [
+      { head: 'Peer tutor, Cedar College', body: 'Taught A Level maths and physics to 10+ students for two years, with study plans built around each one.' },
+      { head: 'Weyak facilitator, NYU Abu Dhabi', body: 'Supported 15 first-years through their move to NYU Abu Dhabi.' },
+      { head: 'Science Bowl, from the other side', body: 'Writing questions, moderating rounds and training the volunteers who run them.' },
+      { head: 'Student Faculty Partner, NYU', body: "Partnered with NYU faculty through the university's Student Faculty Partner Program." },
+    ],
+  },
+  {
+    title: 'Design and media',
+    items: [
+      {
+        head: 'Media head, Cedar College student council',
+        body: 'Led teams of up to 50 across 15+ events: posters, reels, video edits and event coverage. The Cedar Eats campaign drew 1,500+ people.',
+      },
+      { head: 'Cedar National MUN', body: 'Concepts, graphics and video for its media campaigns.' },
+      { head: 'Still at it', body: 'Most of what I build gets a proper design pass. Niklo and Spend Memory are good examples.' },
+    ],
+  },
+];
+---
+
+<section class="section elsewhere" id="elsewhere" aria-labelledby="elsewhere-title">
+  <div class="wrap">
+    <div class="intro">
+      <figure class="photo" data-reveal>
+        <Image
+          src={photo}
+          alt="Hassan smiling in a black puffer jacket, with snowy pine forest and mountains behind him."
+          widths={[360, 560, 800, 1100]}
+          sizes="(max-width: 760px) 90vw, 420px"
+          loading="lazy"
+        />
+        <figcaption class="mono">Somewhere in the Alps, February 2026</figcaption>
+      </figure>
+
+      <div class="text">
+        <header class="sec-head">
+          <p class="label pin-label">Elsewhere</p>
+          <h2 id="elsewhere-title">Karachi, Abu Dhabi, Paris, New York, and a lot of places in between.</h2>
+        </header>
+        <p class="lede">
+          I grew up in Karachi and left for NYU Abu Dhabi in 2024. Since then I've studied in Abu Dhabi, Paris and New York, with a
+          January term in Prague. <a href={url('work/niklo/')}>Niklo</a> is a guide to the city I know best.
+        </p>
+        <p class="lede">
+          Away from a keyboard I'm usually travelling, or writing questions for National Science Bowl Pakistan, the competition I used to
+          compete in.
+        </p>
+        <p class="langs mono">English · اردو · un peu de français</p>
+      </div>
+    </div>
+
+    <div class="travel-block" data-reveal>
+      <TravelMap />
+    </div>
+
+    <div class="cols">
+      {
+        columns.map((c) => (
+          <div class="col" data-reveal>
+            <h3>{c.title}</h3>
+            <ul>
+              {c.items.map((it) => (
+                <li>
+                  <strong>{it.head}</strong>
+                  <span>{it.body}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<style>
+  .intro {
+    display: grid;
+    grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.25fr);
+    gap: clamp(36px, 6vw, 96px);
+    align-items: center;
+  }
+
+  .photo {
+    margin: 0;
+    position: relative;
+    transform: rotate(-1.5deg);
+  }
+
+  .photo :global(img) {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 3 / 4;
+    object-fit: cover;
+    border-radius: 6px;
+    box-shadow: var(--shadow);
+    border: 10px solid var(--paper-raised);
+    outline: 1px solid var(--rule);
+  }
+
+  .photo figcaption {
+    margin-top: 12px;
+    font-size: var(--step--2);
+    color: var(--ink-3);
+    text-align: center;
+  }
+
+  .text .sec-head {
+    margin-bottom: 28px;
+  }
+
+  .lede {
+    margin: 0 0 18px;
+  }
+
+  .lede a {
+    color: var(--ink);
+  }
+
+  .langs {
+    margin: 26px 0 0;
+    font-size: var(--step--1);
+    color: var(--ink-3);
+  }
+
+  .travel-block {
+    margin-top: clamp(64px, 9vw, 120px);
+    padding-top: clamp(32px, 4vw, 48px);
+    border-top: 1px solid var(--rule);
+  }
+
+  .cols {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(28px, 4vw, 56px);
+    margin-top: clamp(64px, 9vw, 120px);
+    padding-top: clamp(32px, 4vw, 48px);
+    border-top: 1px solid var(--ink);
+  }
+
+  .col h3 {
+    font-size: var(--step-2);
+    margin-bottom: 20px;
+  }
+
+  .col ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 16px;
+  }
+
+  .col li {
+    display: grid;
+    gap: 3px;
+    font-size: var(--step--1);
+    padding-left: 16px;
+    position: relative;
+  }
+
+  .col li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.55em;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    border: 1.5px solid var(--blue);
+  }
+
+  .col li span {
+    color: var(--ink-2);
+  }
+
+  @media (max-width: 960px) {
+    .cols {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 760px) {
+    .intro {
+      grid-template-columns: 1fr;
+    }
+    .photo {
+      max-width: 340px;
+      margin-inline: auto;
+    }
+  }
+</style>
