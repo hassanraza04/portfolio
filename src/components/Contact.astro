@@ -1,0 +1,171 @@
+---
+import Contours from './Contours.astro';
+import { profile } from '../data/profile';
+import { url } from '../lib/url';
+
+const links = [
+  { label: 'GitHub', href: profile.github, note: 'hassanraza04' },
+  { label: 'LinkedIn', href: profile.linkedin, note: 'in/hassanraza04' },
+  { label: 'ORCID', href: profile.orcid, note: '0009-0008-7934-0361' },
+  ...(profile.cv ? [{ label: 'CV', href: url(profile.cv), note: 'PDF' }] : []),
+];
+---
+
+<section class="section contact" id="contact" aria-labelledby="contact-title">
+  <Contours class="contact-contours" seed={5} />
+  <div class="wrap inner">
+    <p class="label pin-label">Contact</p>
+    <h2 id="contact-title">Still learning, still building, and open to interesting problems and conversations.</h2>
+
+    <div class="mail">
+      <a class="email" href={`mailto:${profile.email}`}>{profile.email}</a>
+      <button type="button" class="copy" data-copy={profile.email}>
+        <span data-copy-label>Copy</span>
+      </button>
+    </div>
+
+    <ul class="links">
+      {
+        links.map((l) => (
+          <li>
+            <a href={l.href} rel="me noopener">
+              <span class="l">{l.label}</span>
+              <span class="n mono">{l.note}</span>
+              <span class="a" aria-hidden="true">
+                ↗
+              </span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>
+
+<script>
+  document.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((b) => {
+    const label = b.querySelector<HTMLElement>('[data-copy-label]')!;
+    b.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(b.dataset.copy ?? '');
+        label.textContent = 'Copied';
+      } catch {
+        label.textContent = 'Press ⌘C';
+      }
+      window.setTimeout(() => (label.textContent = 'Copy'), 1800);
+    });
+  });
+</script>
+
+<style>
+  .contact {
+    overflow: hidden;
+    padding-block: clamp(96px, 14vw, 180px);
+  }
+
+  .contact :global(.contact-contours) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    mask-image: radial-gradient(80% 90% at 85% 60%, #000 20%, transparent 75%);
+    -webkit-mask-image: radial-gradient(80% 90% at 85% 60%, #000 20%, transparent 75%);
+  }
+
+  .inner {
+    position: relative;
+    display: grid;
+    gap: 28px;
+  }
+
+  h2 {
+    font-size: var(--step-3);
+    max-width: 20em;
+  }
+
+  .mail {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px 20px;
+    margin-top: 8px;
+  }
+
+  .email {
+    font-family: var(--serif);
+    font-size: clamp(2rem, 1.2rem + 4.4vw, 5.2rem);
+    line-height: 1;
+    letter-spacing: -0.03em;
+    text-decoration: none;
+    color: var(--blue);
+    background-image: linear-gradient(currentColor, currentColor);
+    background-size: 100% 2px;
+    background-position: 0 100%;
+    background-repeat: no-repeat;
+    padding-bottom: 6px;
+    transition: background-size 0.4s var(--ease);
+    overflow-wrap: anywhere;
+  }
+
+  .email:hover {
+    background-size: 0 2px;
+    background-position: 100% 100%;
+  }
+
+  .copy {
+    min-height: 40px;
+    padding: 6px 16px;
+    border-radius: 999px;
+    border: 1px solid var(--rule);
+    background: var(--paper-raised);
+    font-size: var(--step--1);
+    cursor: pointer;
+  }
+
+  .copy:hover {
+    border-color: var(--ink);
+  }
+
+  .links {
+    list-style: none;
+    margin: 24px 0 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    border-top: 1px solid var(--rule);
+  }
+
+  .links a {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 2px 10px;
+    padding: 18px 16px 18px 0;
+    text-decoration: none;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .l {
+    font-weight: 600;
+  }
+
+  .n {
+    grid-column: 1;
+    font-size: var(--step--2);
+    color: var(--ink-3);
+  }
+
+  .a {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+    align-self: center;
+    color: var(--ink-3);
+    transition:
+      transform 0.25s var(--ease),
+      color 0.25s;
+  }
+
+  .links a:hover .a {
+    transform: translate(2px, -2px);
+    color: var(--blue);
+  }
+</style>
