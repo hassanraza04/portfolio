@@ -10,5 +10,5 @@ export const profile = {
   description:
     'Hassan Raza studies Computer Science at NYU. He builds data pipelines that make messy data trustworthy, and the apps people use on top of them.',
   // Set to a file in /public (for example 'hassan-raza-cv.pdf') to show CV links across the site.
-  cv: null as string | null,
+  cv: 'hassan-raza-cv.pdf' as string | null,
 };
