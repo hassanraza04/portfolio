@@ -1,0 +1,148 @@
+---
+import Contours from './Contours.astro';
+import CleanupDemo from './CleanupDemo.astro';
+import { profile } from '../data/profile';
+---
+
+<section class="hero" aria-labelledby="hero-title">
+  <Contours class="hero-contours" seed={23} />
+
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <p class="label pin-label">Computer Science · NYU · New York</p>
+
+      <h1 id="hero-title">
+        Most of what I build starts with data <em class="pen">nobody trusts&nbsp;yet.</em>
+      </h1>
+
+      <p class="lede">
+        I'm Hassan. I clean data up, reconcile it, and then build the thing people actually use on top of it. Right now that's finance
+        data and a field-sales app at Qlub. Before that, about ten million scraped car records at Seez, and energy-efficient neural
+        networks at NYU&nbsp;Abu&nbsp;Dhabi.
+      </p>
+
+      <div class="hero-actions">
+        <a class="btn" href="#work">
+          See the work
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 3v10M3.5 8.5 8 13l4.5-4.5" fill="none" stroke="currentColor" stroke-width="1.6"></path></svg>
+        </a>
+        <a class="btn btn--ghost" href={`mailto:${profile.email}`}>{profile.email}</a>
+      </div>
+
+      <dl class="now">
+        <div>
+          <dt class="label">Now</dt>
+          <dd>Business Finance Intern at Qlub</dd>
+        </div>
+        <div>
+          <dt class="label">Studying</dt>
+          <dd>BS Computer Science, minor in Applied Math. Class of 2028.</dd>
+        </div>
+      </dl>
+    </div>
+
+    <div class="hero-demo">
+      <CleanupDemo />
+    </div>
+  </div>
+</section>
+
+<style>
+  .hero {
+    position: relative;
+    overflow: hidden;
+    padding-block: clamp(48px, 8vw, 112px) clamp(72px, 10vw, 136px);
+  }
+
+  .hero :global(.hero-contours) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    mask-image: radial-gradient(120% 90% at 70% 40%, #000 30%, transparent 78%);
+    -webkit-mask-image: radial-gradient(120% 90% at 70% 40%, #000 30%, transparent 78%);
+    opacity: 0.9;
+  }
+
+  .hero-grid {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    gap: clamp(40px, 6vw, 88px);
+    align-items: center;
+  }
+
+  .hero-copy {
+    display: grid;
+    gap: 28px;
+    align-content: start;
+  }
+
+  h1 {
+    font-size: var(--step-4);
+    font-weight: 440;
+    letter-spacing: -0.025em;
+    line-height: 1.02;
+  }
+
+  .pen {
+    font-style: italic;
+    font-weight: 400;
+    position: relative;
+    white-space: normal;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 12' preserveAspectRatio='none'%3E%3Cpath d='M2 8.5c40-4.6 86-6.4 136-4.8 52 1.6 104 3.4 160-1.2' fill='none' stroke='%23c8371b' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: 0 92%;
+    background-size: 100% 0.22em;
+    padding-bottom: 0.06em;
+  }
+
+  .lede {
+    margin: 0;
+  }
+
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .now {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    margin: 8px 0 0;
+    padding-top: 22px;
+    border-top: 1px solid var(--rule);
+  }
+
+  .now div {
+    display: grid;
+    gap: 6px;
+  }
+
+  .now dd {
+    margin: 0;
+    font-size: var(--step--1);
+    color: var(--ink-2);
+  }
+
+  @media (max-width: 1080px) {
+    .hero-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .hero-copy {
+      max-width: 44rem;
+    }
+    .hero-demo {
+      max-width: 40rem;
+    }
+  }
+
+  @media (max-width: 520px) {
+    .now {
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+  }
+</style>

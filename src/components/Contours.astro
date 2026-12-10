@@ -1,0 +1,97 @@
+---
+/*
+  Topographic contour lines from seeded value noise, computed at build time.
+  No runtime JavaScript; the same seed always gives the same terrain.
+*/
+import { contours } from 'd3-contour';
+import { geoIdentity, geoPath } from 'd3-geo';
+
+interface Props {
+  seed?: number;
+  cols?: number;
+  rows?: number;
+  levels?: number;
+  class?: string;
+}
+
+const { seed = 7, cols = 96, rows = 60, levels = 14, class: className = '' } = Astro.props;
+
+function mulberry32(a: number) {
+  return () => {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const rand = mulberry32(seed);
+const smooth = (t: number) => t * t * (3 - 2 * t);
+
+const octaves = [
+  { cell: 26, amp: 1 },
+  { cell: 13, amp: 0.42 },
+  { cell: 6.5, amp: 0.16 },
+].map((o) => {
+  const n = Math.ceil(cols / o.cell) + 3;
+  const m = Math.ceil(rows / o.cell) + 3;
+  return { ...o, n, grid: Array.from({ length: n * m }, rand) };
+});
+
+function sample(o: (typeof octaves)[number], x: number, y: number) {
+  const gx = x / o.cell;
+  const gy = y / o.cell;
+  const x0 = Math.floor(gx);
+  const y0 = Math.floor(gy);
+  const tx = smooth(gx - x0);
+  const ty = smooth(gy - y0);
+  const v = (i: number, j: number) => o.grid[j * o.n + i];
+  const top = v(x0, y0) + (v(x0 + 1, y0) - v(x0, y0)) * tx;
+  const bottom = v(x0, y0 + 1) + (v(x0 + 1, y0 + 1) - v(x0, y0 + 1)) * tx;
+  return top + (bottom - top) * ty;
+}
+
+const values: number[] = new Array(cols * rows);
+for (let y = 0; y < rows; y++) {
+  for (let x = 0; x < cols; x++) {
+    let s = 0;
+    for (const o of octaves) s += sample(o, x, y) * o.amp;
+    values[y * cols + x] = s;
+  }
+}
+
+const min = Math.min(...values);
+const max = Math.max(...values);
+const thresholds = Array.from({ length: levels }, (_, i) => min + ((max - min) * (i + 0.5)) / levels);
+const scale = 10;
+const toPath = geoPath(geoIdentity().scale(scale));
+const lines = contours()
+  .size([cols, rows])
+  .thresholds(thresholds)(values)
+  .map((poly, i) => ({ d: toPath(poly as any) ?? '', major: i % 4 === 2 }));
+
+// Crop one cell in from every edge so the polygons' closing edges stay off-canvas.
+const viewBox = `${scale * 1.5} ${scale * 1.5} ${(cols - 4) * scale} ${(rows - 4) * scale}`;
+---
+
+<svg class:list={['contours', className]} viewBox={viewBox} preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+  {lines.map((l) => <path d={l.d} class:list={{ major: l.major }} />)}
+</svg>
+
+<style>
+  .contours {
+    pointer-events: none;
+  }
+
+  .contours path {
+    fill: none;
+    stroke: var(--rule-soft);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .contours path.major {
+    stroke: var(--rule);
+  }
+</style>

@@ -1,0 +1,656 @@
+---
+/*
+  A five-step cleanup of venue records, shown the way I'd mark up a printout.
+  The two places and their final facts come from Niklo's public catalog.
+  The messy copies are invented to show the kinds of problems real sources have.
+  Each cell carries its value after every step (index 0 = raw, 5 = merged).
+*/
+
+type Values = [string, string, string, string, string, string];
+interface Cell {
+  values: Values;
+  notes?: Record<number, string>;
+}
+interface Row {
+  id: string;
+  source: string;
+  group: 'A' | 'B';
+  mergesInto?: string;
+  name: Cell;
+  coord: Cell;
+  area: Cell;
+  rating: Cell;
+}
+
+const same = (v: string): Values => [v, v, v, v, v, v];
+
+const rows: Row[] = [
+  {
+    id: 'a1',
+    source: 'maps',
+    group: 'A',
+    name: { values: same('Frere Hall') },
+    coord: {
+      values: ['24.8474, 67.0329', '24.8474, 67.0329', '24.8474, 67.0329', '24.8474, 67.0329', '24.8474, 67.0329', '24.84737, 67.03293'],
+      notes: { 5: 'most precise' },
+    },
+    area: { values: same('Civil Lines') },
+    rating: { values: same('4.4') },
+  },
+  {
+    id: 'a2',
+    source: 'scrape',
+    group: 'A',
+    mergesInto: 'a1',
+    name: {
+      values: ['  FRERE HALL, KARACHI ', 'Frere Hall, Karachi', 'Frere Hall', 'Frere Hall', 'Frere Hall', 'Frere Hall'],
+      notes: { 1: 'trim, case', 2: 'drop city' },
+    },
+    coord: { values: same('24.85, 67.03') },
+    area: { values: ['SADDAR', 'Saddar', 'Saddar', 'Saddar', 'Saddar', 'Saddar'], notes: { 1: 'case' } },
+    rating: { values: ['4,4', '4,4', '4,4', '4.4', '4.4', '4.4'], notes: { 3: 'decimal comma' } },
+  },
+  {
+    id: 'a3',
+    source: 'list',
+    group: 'A',
+    mergesInto: 'a1',
+    name: { values: ['frere hall', 'Frere Hall', 'Frere Hall', 'Frere Hall', 'Frere Hall', 'Frere Hall'], notes: { 1: 'case' } },
+    coord: { values: same('') },
+    area: { values: same('') },
+    rating: { values: ['4.4/5', '4.4/5', '4.4/5', '4.4', '4.4', '4.4'], notes: { 3: 'drop /5' } },
+  },
+  {
+    id: 'a4',
+    source: 'import',
+    group: 'A',
+    mergesInto: 'a1',
+    name: { values: ['Frère Hall ', 'Frère Hall', 'Frere Hall', 'Frere Hall', 'Frere Hall', 'Frere Hall'], notes: { 1: 'trim', 2: 'fold accent' } },
+    coord: { values: same('24.84737, 67.03293') },
+    area: { values: ['civil lines', 'Civil Lines', 'Civil Lines', 'Civil Lines', 'Civil Lines', 'Civil Lines'], notes: { 1: 'case' } },
+    rating: { values: same('4.4') },
+  },
+  {
+    id: 'b1',
+    source: 'maps',
+    group: 'B',
+    name: {
+      values: ['mohatta palace museum', 'Mohatta Palace Museum', 'Mohatta Palace Museum', 'Mohatta Palace Museum', 'Mohatta Palace Museum', 'Mohatta Palace Museum'],
+      notes: { 1: 'case' },
+    },
+    coord: { values: same('24.8143, 67.0327') },
+    area: { values: same('Old Clifton') },
+    rating: { values: same('4.5') },
+  },
+];
+
+const steps = [
+  { title: 'Raw', status: 'Five records from four sources. Four of them describe the same building.' },
+  { title: 'Trim & case', status: 'Step 1: trimmed stray spaces and fixed capitalisation.' },
+  { title: 'Normalise', status: 'Step 2: dropped the city suffix and folded the accent so names can be compared.' },
+  { title: 'Parse', status: 'Step 3: a decimal comma and an out-of-5 string both become 4.4.' },
+  { title: 'Match', status: 'Step 4: matched on name and distance. A and B are two real places.' },
+  {
+    title: 'Merge',
+    status:
+      'Step 5: five rows in, two places out. Kept the most precise coordinates and sent the area conflict (Saddar or Civil Lines?) to review.',
+  },
+];
+
+const enc = (c: Cell) => JSON.stringify(c.values);
+const notes = (c: Cell) => JSON.stringify(c.notes ?? {});
+const show = (v: string) => (v === '' ? 'null' : v);
+---
+
+<figure class="cleanup" data-cleanup data-step="0">
+  <div class="card">
+    <div class="card-head">
+      <span class="file mono">venues_raw.csv</span>
+      <span class="count mono" data-count>5 rows</span>
+    </div>
+
+    <div class="cols mono" aria-hidden="true">
+      <span>src</span>
+      <span>name · lat, lng</span>
+      <span>area</span>
+      <span class="r">rating</span>
+    </div>
+
+    <ol class="records" aria-label="Venue records">
+      {
+        rows.map((row) => (
+          <li class="rec" data-row={row.id} data-group={row.group} data-merges={row.mergesInto ? 'true' : undefined}>
+            <div class="rec-inner">
+              <span class="src mono">
+                <span class="grp" aria-hidden="true">
+                  {row.group}
+                </span>
+                {row.source}
+              </span>
+              <span class="namecell">
+                <span class="cell cell--name" data-values={enc(row.name)} data-notes={notes(row.name)}>
+                  <span class="v">{show(row.name.values[0])}</span>
+                  <s class="was" />
+                  <em class="note" />
+                </span>
+                <span class="cell cell--coord mono" data-values={enc(row.coord)} data-notes={notes(row.coord)}>
+                  <span class:list={['v', { 'is-null': row.coord.values[0] === '' }]}>{show(row.coord.values[0])}</span>
+                  <s class="was" />
+                  <em class="note" />
+                </span>
+              </span>
+              <span class="cell cell--area" data-values={enc(row.area)} data-notes={notes(row.area)}>
+                <span class:list={['v', { 'is-null': row.area.values[0] === '' }]}>{show(row.area.values[0])}</span>
+                <s class="was" />
+                <em class="note" />
+              </span>
+              <span class="cell cell--rating mono r" data-values={enc(row.rating)} data-notes={notes(row.rating)}>
+                <span class="v">{show(row.rating.values[0])}</span>
+                <s class="was" />
+                <em class="note" />
+              </span>
+              {row.id === 'a1' && (
+                <span class="evidence mono" aria-hidden="true">
+                  4 sources · 1 conflict to review
+                </span>
+              )}
+            </div>
+          </li>
+        ))
+      }
+    </ol>
+
+    <div class="controls">
+      <button type="button" class="btn run" data-run>
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" fill="currentColor"></path></svg>
+        <span data-run-label>Run the cleanup</span>
+      </button>
+      <ol class="steps" aria-label="Cleanup steps">
+        {
+          steps.map((s, i) => (
+            <li>
+              <button type="button" data-step-btn={i} aria-current={i === 0 ? 'step' : undefined}>
+                <span class="mono">{i}</span>
+                {s.title}
+              </button>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+
+    <p class="status" data-status aria-live="polite">{steps[0].status}</p>
+  </div>
+
+  <figcaption>
+    A small version of what <a href="#work-niklo">Niklo</a>'s pipeline does before a place reaches the site. The two venues and their final
+    facts are real; the messy copies are made up.
+  </figcaption>
+
+  <script is:inline type="application/json" data-steps set:html={JSON.stringify(steps.map((s) => s.status))} />
+</figure>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-cleanup]');
+
+  if (root) {
+    const statuses: string[] = JSON.parse(root.querySelector('[data-steps]')?.textContent ?? '[]');
+    const last = statuses.length - 1;
+    const status = root.querySelector<HTMLElement>('[data-status]')!;
+    const count = root.querySelector<HTMLElement>('[data-count]')!;
+    const runBtn = root.querySelector<HTMLButtonElement>('[data-run]')!;
+    const runLabel = root.querySelector<HTMLElement>('[data-run-label]')!;
+    const stepBtns = [...root.querySelectorAll<HTMLButtonElement>('[data-step-btn]')];
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const cells = [...root.querySelectorAll<HTMLElement>('[data-values]')].map((el) => ({
+      el,
+      values: JSON.parse(el.dataset.values ?? '[]') as string[],
+      notes: JSON.parse(el.dataset.notes ?? '{}') as Record<string, string>,
+      v: el.querySelector<HTMLElement>('.v')!,
+      was: el.querySelector<HTMLElement>('.was')!,
+      note: el.querySelector<HTMLElement>('.note')!,
+    }));
+
+    let current = 0;
+    let timer: number | undefined;
+
+    const render = (step: number) => {
+      current = step;
+      root.dataset.step = String(step);
+      root.toggleAttribute('data-matched', step >= 4);
+      root.toggleAttribute('data-merged', step >= 5);
+
+      for (const c of cells) {
+        const now = c.values[step] ?? '';
+        const before = c.values[Math.max(0, step - 1)] ?? '';
+        const changed = step > 0 && now !== before;
+        c.v.textContent = now === '' ? 'null' : now;
+        c.v.classList.toggle('is-null', now === '');
+        c.was.textContent = changed ? (before === '' ? 'null' : before) : '';
+        c.note.textContent = changed ? (c.notes[String(step)] ?? '') : '';
+        c.el.classList.toggle('is-changed', changed);
+      }
+
+      count.textContent = step >= 5 ? '2 places' : '5 rows';
+      status.textContent = statuses[step] ?? '';
+      stepBtns.forEach((b, i) => {
+        if (i === step) b.setAttribute('aria-current', 'step');
+        else b.removeAttribute('aria-current');
+        b.classList.toggle('is-done', i < step);
+      });
+      runLabel.textContent = step >= last ? 'Run it again' : step > 0 ? 'Keep going' : 'Run the cleanup';
+    };
+
+    const stop = () => {
+      if (timer) window.clearTimeout(timer);
+      timer = undefined;
+      root.classList.remove('is-playing');
+    };
+
+    const play = () => {
+      stop();
+      if (current >= last) render(0);
+      root.classList.add('is-playing');
+      const tick = () => {
+        if (current >= last) {
+          stop();
+          return;
+        }
+        render(current + 1);
+        timer = window.setTimeout(tick, current === 3 ? 1700 : 1350);
+      };
+      timer = window.setTimeout(tick, current === 0 ? 450 : 200);
+    };
+
+    runBtn.addEventListener('click', play);
+    stepBtns.forEach((b, i) =>
+      b.addEventListener('click', () => {
+        stop();
+        render(i);
+      }),
+    );
+
+    // Play once on its own the first time it scrolls into view, unless motion is reduced.
+    if (!reduceMotion && 'IntersectionObserver' in window) {
+      const io = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((e) => e.isIntersecting)) {
+            io.disconnect();
+            window.setTimeout(() => {
+              if (current === 0 && !timer) play();
+            }, 900);
+          }
+        },
+        { threshold: 0.6 },
+      );
+      io.observe(root);
+    }
+  }
+</script>
+
+<style>
+  .cleanup {
+    margin: 0;
+  }
+
+  .card {
+    background: var(--paper-raised);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+
+  .card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--rule);
+    font-size: var(--step--2);
+    color: var(--ink-3);
+    background: var(--paper-sunk);
+  }
+
+  .file::before {
+    content: '';
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-right: 8px;
+    border-radius: 2px;
+    background: var(--red);
+    vertical-align: 1px;
+    transition: background 0.4s;
+  }
+
+  [data-merged] .file::before {
+    background: var(--green);
+  }
+
+  .count {
+    color: var(--ink-2);
+    transition: color 0.3s;
+  }
+
+  [data-merged] .count {
+    color: var(--green);
+  }
+
+  .cols,
+  .rec-inner {
+    display: grid;
+    grid-template-columns: 4.6rem minmax(0, 1fr) minmax(0, 6.6rem) 3.2rem;
+    column-gap: 12px;
+    align-items: start;
+  }
+
+  .cols {
+    padding: 10px 16px 8px;
+    font-size: 0.68rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    border-bottom: 1px dashed var(--rule);
+  }
+
+  .r {
+    text-align: right;
+  }
+
+  .records {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .rec {
+    display: grid;
+    grid-template-rows: 1fr;
+    transition:
+      grid-template-rows 0.7s var(--ease),
+      opacity 0.5s,
+      background 0.4s;
+    border-bottom: 1px solid var(--rule-soft);
+    position: relative;
+  }
+
+  .rec-inner {
+    overflow: hidden;
+    min-height: 0;
+    padding: 11px 16px;
+    font-size: var(--step--1);
+    line-height: 1.35;
+  }
+
+  .rec::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background: transparent;
+    transition: background 0.4s;
+  }
+
+  [data-matched] .rec[data-group='A']::before {
+    background: var(--blue);
+  }
+
+  [data-matched] .rec[data-group='B']::before {
+    background: var(--green);
+  }
+
+  .rec-inner {
+    transition: padding 0.7s var(--ease);
+  }
+
+  [data-merged] .rec[data-merges] {
+    grid-template-rows: 0fr;
+    opacity: 0;
+    border-bottom-color: transparent;
+  }
+
+  [data-merged] .rec[data-merges] .rec-inner {
+    padding-block: 0;
+  }
+
+  .src {
+    font-size: 0.72rem;
+    color: var(--ink-3);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding-top: 2px;
+  }
+
+  .grp {
+    display: inline-grid;
+    place-items: center;
+    width: 0;
+    height: 16px;
+    border-radius: 4px;
+    font-size: 0.64rem;
+    font-weight: 500;
+    color: var(--paper);
+    overflow: hidden;
+    transition: width 0.35s var(--ease);
+  }
+
+  [data-matched] .grp {
+    width: 16px;
+  }
+
+  .rec[data-group='A'] .grp {
+    background: var(--blue);
+  }
+
+  .rec[data-group='B'] .grp {
+    background: var(--green);
+  }
+
+  .namecell {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .cell {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 6px;
+    min-width: 0;
+  }
+
+  .cell .v {
+    white-space: pre;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+    border-radius: 3px;
+    transition: background 0.5s;
+  }
+
+  .cell--name .v {
+    font-weight: 500;
+  }
+
+  .cell--coord {
+    font-size: 0.72rem;
+    color: var(--ink-3);
+  }
+
+  .cell--rating {
+    justify-content: flex-end;
+  }
+
+  .is-null {
+    font-family: var(--mono);
+    font-style: italic;
+    font-size: 0.72rem;
+    color: var(--red);
+    opacity: 0.8;
+  }
+
+  .cell.is-changed .v {
+    background: var(--blue-wash);
+    box-shadow: 0 0 0 2px var(--blue-wash);
+  }
+
+  .was {
+    order: -1;
+    font-size: 0.72rem;
+    color: var(--red);
+    text-decoration-thickness: 1.5px;
+    white-space: pre;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .was:empty,
+  .note:empty {
+    display: none;
+  }
+
+  .note {
+    flex-basis: 100%;
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: 0.82rem;
+    color: var(--red);
+    line-height: 1.1;
+    animation: pen 0.5s var(--ease);
+  }
+
+  .cell--rating .note,
+  .cell--rating .was {
+    text-align: right;
+  }
+
+  @keyframes pen {
+    from {
+      opacity: 0;
+      transform: translateY(-3px);
+    }
+  }
+
+  .evidence {
+    grid-column: 2 / -1;
+    font-size: 0.7rem;
+    color: var(--green);
+    max-height: 0;
+    opacity: 0;
+    transition:
+      max-height 0.6s var(--ease),
+      opacity 0.6s,
+      margin 0.6s;
+  }
+
+  [data-merged] .evidence {
+    max-height: 2em;
+    opacity: 1;
+    margin-top: 6px;
+  }
+
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 16px;
+    padding: 14px 16px 6px;
+    border-top: 1px solid var(--rule);
+  }
+
+  .run svg {
+    width: 12px;
+    height: 12px;
+  }
+
+  .is-playing .run {
+    opacity: 0.6;
+  }
+
+  .steps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .steps button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    padding: 4px 10px;
+    border: 1px solid var(--rule);
+    border-radius: 999px;
+    background: transparent;
+    font-size: 0.78rem;
+    color: var(--ink-3);
+    cursor: pointer;
+    transition:
+      background 0.25s,
+      color 0.25s,
+      border-color 0.25s;
+  }
+
+  .steps button .mono {
+    font-size: 0.68rem;
+    opacity: 0.8;
+  }
+
+  .steps button.is-done {
+    color: var(--ink-2);
+    border-color: var(--ink-3);
+  }
+
+  .steps button[aria-current='step'] {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--paper);
+  }
+
+  .status {
+    margin: 0;
+    padding: 8px 16px 16px;
+    min-height: 4.2em;
+    font-size: var(--step--1);
+    color: var(--ink-2);
+  }
+
+  figcaption {
+    margin-top: 14px;
+    font-size: var(--step--1);
+    color: var(--ink-3);
+    max-width: 36em;
+  }
+
+  @media (max-width: 480px) {
+    .cols,
+    .rec-inner {
+      grid-template-columns: 3.3rem minmax(0, 1fr) minmax(0, 4.9rem) 2.4rem;
+      column-gap: 8px;
+    }
+    .rec-inner,
+    .cols,
+    .card-head,
+    .controls,
+    .status {
+      padding-inline: 12px;
+    }
+    .rec-inner {
+      font-size: 0.82rem;
+    }
+    .steps button {
+      padding: 4px 8px;
+    }
+  }
+</style>
